@@ -1384,3 +1384,51 @@ model AgenteTraspaso {
   createdAt DateTime   @default(now())
   @@index([hiloId, createdAt])
 }
+
+// Actas a partir de transcripciones: borrador que una persona aprueba. Tabla creada con SQL directo (nunca prisma db push).
+model ActaBorrador {
+  id          String    @id @default(cuid())
+  titulo      String
+  fecha       DateTime
+  origen      String    @default("MANUAL") // MANUAL | DRIVE
+  driveFileId String?   @unique
+  huella      String
+  texto       String
+  estado      String    @default("EN_COLA") // EN_COLA | PROCESANDO | PENDIENTE | APROBADA | DESCARTADA | ERROR
+  intento     String?
+  totalPartes Int       @default(0)
+  partes      Json?
+  resultado   Json?
+  error       String?
+  meetingId   String?
+  creadoPor   String
+  resueltoPor String?
+  resueltoAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([huella])
+}
+
+// Bot propio para Google Meet: cola que atiende bot-reunion/servicio.js. Tabla creada con SQL (bot-reunion/migracion.sql).
+model BotReunion {
+  id             String    @id @default(cuid())
+  enlace         String
+  titulo         String
+  programadoPara DateTime
+  meetingId      String?
+  estado         String    @default("PROGRAMADO") // PROGRAMADO | ENTRANDO | ESPERANDO | GRABANDO | POR_TRANSCRIBIR | TRANSCRIBIENDO | LISTO | ERROR | CANCELADO
+  detalle        String?
+  pedirSalir     Boolean   @default(false)
+  latido         DateTime?
+  entroAt        DateTime?
+  salioAt        DateTime?
+  segundosAudio  Int       @default(0)
+  tieneAudio     Boolean   @default(false)
+  borradorId     String?   @unique
+  creadoPor      String
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@index([estado, programadoPara])
+}

@@ -215,6 +215,9 @@ export default function MeetingsPage() {
             )}
           </button>
         </div>
+        <div className="flex items-center gap-2 ml-auto mr-2">
+          <a href="/meetings/transcripciones" className="px-4 py-2 rounded-lg text-sm font-medium text-gray-300 hover:text-white transition-colors" style={{ border: '1px solid rgba(255,255,255,0.1)' }}>Transcripciones</a>
+        </div>
         <button onClick={() => openNew()} className="flex items-center gap-2 px-4 py-2 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors text-sm font-medium">
           <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" /></svg>
           Nueva Reunión

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Imitación de Meet (solo pruebas)</title></head>
+<body>
+<!-- Imita lo que el bot espera de Meet y envía un audio por WebRTC dentro de la misma página. No prueba los selectores reales. -->
+<div id="previa">
+  <label>Tu nombre <input id="nombre" aria-label="Tu nombre"></label>
+  <button id="unirse">Pedir unirse</button>
+</div>
+<p id="antesala" hidden>Pidiendo unirte…</p>
+<div id="llamada" hidden>
+  <button id="salir" aria-label="Salir de la llamada">Salir</button>
+  <div role="region" aria-label="Subtítulos"><div id="subs"></div></div>
+</div>
+<p id="final" hidden>Has abandonado la reunión</p>
+<script>
+const $ = id => document.getElementById(id);
+const AUDIO = '__AUDIO__';          // base64 de un WAV inventado
+const GUION = __GUION__;            // [[segundo, nombre], ...]
+async function emitir() {
+  const a = new RTCPeerConnection(), b = new window.RTCPeerConnection();
+  a.onicecandidate = e => e.candidate && b.addIceCandidate(e.candidate);
+  b.onicecandidate = e => e.candidate && a.addIceCandidate(e.candidate);
+  const ctx = new AudioContext(); await ctx.resume();
+  const bytes = Uint8Array.from(atob(AUDIO), c => c.charCodeAt(0));
+  const buf = await ctx.decodeAudioData(bytes.buffer);
+  const dest = ctx.createMediaStreamDestination();
+  const src = ctx.createBufferSource(); src.buffer = buf; src.connect(dest);
+  dest.stream.getTracks().forEach(t => a.addTrack(t, dest.stream));
+  await a.setLocalDescription(await a.createOffer()); await b.setRemoteDescription(a.localDescription);
+  await b.setLocalDescription(await b.createAnswer()); await a.setRemoteDescription(b.localDescription);
+  setTimeout(() => {
+    src.start();
+    const t0 = Date.now(); let n = 0;
+    setInterval(() => {
+      const s = (Date.now() - t0) / 1000;
+      const quien = [...GUION].reverse().find(g => s >= g[0]);
+      if (quien && s < buf.duration) $('subs').innerHTML = '<div><div>' + quien[1] + '</div><div>texto ' + (n++) + '</div></div>';
+      if (s > buf.duration + 4) { $('llamada').hidden = true; $('final').hidden = false; }
+    }, 1000);
+  }, 5000);
+}
+$('unirse').onclick = () => {
+  $('previa').hidden = true; $('antesala').hidden = false;
+  setTimeout(() => { $('antesala').hidden = true; $('llamada').hidden = false; emitir(); }, 4000);
+};
+$('salir').onclick = () => { $('llamada').hidden = true; $('final').hidden = false; };
+</script>
+</body></html>
