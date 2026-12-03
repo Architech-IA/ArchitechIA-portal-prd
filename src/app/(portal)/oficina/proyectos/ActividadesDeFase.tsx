@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Bot, User, Sparkles, Play, MessageSquare, Check, Loader2, Undo2, Package, CalendarDays } from 'lucide-react'
+import { Bot, User, Sparkles, Play, MessageSquare, Check, Loader2, Undo2, CalendarDays } from 'lucide-react'
 import AsignarReunion from './AsignarReunion'
 import EntregablesDeFase from './EntregablesDeFase'
 import { post, type FaseVista, type FaseActividadVista, type SesionRes } from './api'
@@ -23,7 +23,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
   onAbrirSesion?: (id: string) => void
   onCambio?: () => void
 }) {
-  // Por defecto cada actividad muestra solo su título, quién la hace y su estado; al pulsarla se despliegan el entregable y las acciones
+  // Por defecto cada actividad muestra solo su título, quién la hace y su estado; al pulsarla se despliega el detalle del entregable y las acciones
   const [expandida, setExpandida] = useState<string | null>(null)
   const [cerrando, setCerrando] = useState<string | null>(null)
   const [evidencia, setEvidencia] = useState('')
@@ -65,9 +65,6 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
               <div className="min-w-0 flex-1">
                 <p className="text-[12px] text-gray-200 leading-snug">{a.titulo}</p>
                 <p className="text-[10px] text-[#7f8a9c] mt-0.5">{a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · {a.area}{a.taskCode ? ' · ' + a.taskCode : ''}</p>
-                {a.entregable && (
-                  <p className="text-[10px] mt-0.5 flex items-center gap-1" style={{ color: a.entregable.ok ? '#6ee7b7' : '#fcd34d' }} title="El entregable es el resultado formal de esta actividad">
-                    <Package size={10} className="flex-shrink-0" /> <span className="truncate">Entregable: {a.entregable.titulo}</span></p>)}
               </div>
               <span className="text-[10px] px-1.5 py-0.5 rounded-full flex-shrink-0" style={hecha ? { background: 'rgba(16,185,129,0.15)', color: '#6ee7b7' } : a.status === 'FAILED' ? { background: 'rgba(239,68,68,0.15)', color: '#fca5a5' } : { background: 'rgba(255,255,255,0.07)', color: '#9ca3af' }}>
                 {a.creada ? (porAceptar ? 'Por aceptar' : (ESTADO_TAREA[a.status ?? ''] ?? a.status)) : 'Aún no creada'}</span>
