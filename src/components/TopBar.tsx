@@ -82,11 +82,14 @@ export default function TopBar({
   isMobile,
   title,
   onPantallaCompleta,
+  escritorio = false,
 }: {
   onMenuClick?: () => void;
   isMobile?: boolean;
   title?: string;
   onPantallaCompleta?: () => void;
+  /** Dentro de la app de escritorio: sin barra propia; buscar y notificaciones viven en la barra de la app. */
+  escritorio?: boolean;
 }) {
   const router = useRouter();
   const { actions: pageActions } = usePageActions();
@@ -118,6 +121,22 @@ export default function TopBar({
   }, []);
 
   const unread = notifs.filter(n => !n.leida).length;
+
+  // App de escritorio: la campana de la barra de la app abre este panel, y le pasamos el contador y el título.
+  // En escritorio la barra solo se muestra si la página trae acciones propias o el botón de volver.
+  const conBarra = !escritorio || !!pageActions || !!(title && onBack);
+  useEffect(() => {
+    if (!escritorio) return;
+    const alternar = () => setShowNotifs(v => !v);
+    window.addEventListener('architechia:notificaciones', alternar);
+    return () => window.removeEventListener('architechia:notificaciones', alternar);
+  }, [escritorio]);
+  useEffect(() => {
+    if (!escritorio) return;
+    const puente = (window as unknown as { architechiaDesktop?: { notificaciones?: (n: number) => void; titulo?: (t: string) => void } }).architechiaDesktop;
+    puente?.notificaciones?.(unread);
+    puente?.titulo?.(title ?? '');
+  }, [escritorio, unread, title]);
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
@@ -151,7 +170,8 @@ export default function TopBar({
     <div
       className="flex items-center px-4 md:px-5 gap-2 print:hidden"
       style={{
-        height: '52px',
+        height: escritorio ? (conBarra ? '40px' : '0px') : '52px',
+        ...(escritorio && !conBarra ? { borderBottom: 'none', overflow: 'visible' } : {}),
         fontFamily: 'var(--font-inter), Inter, system-ui, sans-serif',
         background: 'rgba(8,8,26,0.97)',
         backdropFilter: 'blur(16px)',
@@ -160,7 +180,7 @@ export default function TopBar({
         flexShrink: 0,
       }}
     >
-      <div className="flex items-center gap-3 flex-1 min-w-0">
+      <div className="flex items-center gap-3 flex-1 min-w-0" style={conBarra ? undefined : { display: 'none' }}>
         {title && onBack && (
           <button
             onClick={onBack}
@@ -204,10 +224,10 @@ export default function TopBar({
         )}
       </div>
 
-      <RelojColombia />
+      {!escritorio && <RelojColombia />}
 
       {/* Busqueda global */}
-      <button
+      {!escritorio && <button
         onClick={() => window.dispatchEvent(new Event('open-global-search'))}
         className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition-colors border"
         style={{ color: '#7f8a9c', background: 'rgba(255,255,255,0.03)', borderColor: 'rgba(255,255,255,0.06)' }}
@@ -230,10 +250,10 @@ export default function TopBar({
         >
           K
         </kbd>
-      </button>
+      </button>}
 
       {/* Pantalla completa: oculta barra lateral y barra superior */}
-      {onPantallaCompleta && (
+      {onPantallaCompleta && !escritorio && (
         <button
           onClick={onPantallaCompleta}
           title="Pantalla completa (Esc para salir)"
@@ -256,7 +276,7 @@ export default function TopBar({
 
       {/* Notificaciones */}
       <div className="relative" ref={notifRef}>
-        <button
+        {!escritorio && <button
           onClick={() => setShowNotifs(!showNotifs)}
           style={glassBtn}
           onMouseEnter={e => {
@@ -279,11 +299,11 @@ export default function TopBar({
               {unread}
             </span>
           )}
-        </button>
+        </button>}
 
         {showNotifs && (
           <div
-            className="absolute right-0 top-full mt-1.5 w-80 overflow-hidden z-50 animate-fade-in"
+            className={escritorio ? 'fixed right-3 top-2 w-80 overflow-hidden z-50 animate-fade-in' : 'absolute right-0 top-full mt-1.5 w-80 overflow-hidden z-50 animate-fade-in'}
             style={{
               background: 'rgba(9,9,24,0.97)',
               border: '1px solid rgba(255,255,255,0.09)',

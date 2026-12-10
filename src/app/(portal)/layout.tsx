@@ -1,4 +1,4 @@
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { getToken } from 'next-auth/jwt';
 import { prisma } from '@/lib/prisma';
 import PortalLayoutClient from './PortalLayoutClient';
@@ -35,9 +35,13 @@ export default async function PortalLayout({ children }: { children: React.React
   // visible en cada navegación/recarga.
   const initialCollapsed = cookieStore.get('sidebar-collapsed')?.value === 'true';
 
+  // La app de escritorio (Electron) añade esta cabecera solo a las peticiones al portal.
+  // Con ella el portal oculta su barra superior: buscar y notificaciones pasan a la barra de la app.
+  const escritorio = !!(await headers()).get('x-architechia-desktop');
+
   return (
     <PageTitleProvider>
-      <PortalLayoutClient isSuperAdmin={isSuperAdmin} initialCollapsed={initialCollapsed}>
+      <PortalLayoutClient isSuperAdmin={isSuperAdmin} initialCollapsed={initialCollapsed} escritorio={escritorio}>
         {children}
       </PortalLayoutClient>
     </PageTitleProvider>

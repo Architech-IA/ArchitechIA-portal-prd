@@ -84,10 +84,12 @@ export default function PortalLayoutClient({
   children,
   isSuperAdmin: serverIsSuperAdmin,
   initialCollapsed = false,
+  escritorio = false,
 }: {
   children: React.ReactNode;
   isSuperAdmin: boolean;
   initialCollapsed?: boolean;
+  escritorio?: boolean;
 }) {
   const pathname = usePathname();
   const { title: pageTitleOverride } = usePageTitleOverride();
@@ -469,7 +471,7 @@ export default function PortalLayoutClient({
         }} />
       </div>
 
-        {!pantallaCompleta && <TopBar onMenuClick={() => setMobileOpen(true)} isMobile={isMobile} title={pathname === '/' ? '' : pageTitle} onPantallaCompleta={() => setPantallaCompleta(true)} />}
+        {!pantallaCompleta && <TopBar onMenuClick={() => setMobileOpen(true)} isMobile={isMobile} title={pathname === '/' ? '' : pageTitle} onPantallaCompleta={() => setPantallaCompleta(true)} escritorio={escritorio} />}
         {pantallaCompleta && (
           <button
             onClick={() => setPantallaCompleta(false)}
