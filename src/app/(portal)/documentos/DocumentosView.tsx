@@ -233,7 +233,7 @@ export function DetallePagina({ id }: { id: string }) {
     <div className="p-4 md:p-6 space-y-3 w-full max-w-[1800px]">
       <style>{ESTILO_LISTAS}</style>
       <nav className="flex items-center gap-1.5 text-[12px] text-[#7f8a9c]" aria-label="Ruta">
-        <Link href="/documentos" className="hover:text-gray-200 flex items-center gap-1"><ArrowLeft size={12} /> Documentos</Link>
+        <Link href="/documentos" className="hover:text-gray-200 flex items-center gap-1"><ArrowLeft size={12} /> Base de conocimiento</Link>
         {d && <><span>/</span><Link href={volver} className="hover:text-gray-200">{d.clienteNombre}</Link></>}
       </nav>
       <div className="flex flex-col lg:flex-row gap-4 items-start">
@@ -242,7 +242,7 @@ export function DetallePagina({ id }: { id: string }) {
           {d && d.tieneContenido && <iframe title="Vista previa" sandbox="" srcDoc={srcDoc} className="w-full rounded-lg bg-white" style={{ height: 'calc(100vh - 170px)', minHeight: 420 }} />}
           {d && inline && (/pdf/i.test(`${d.mime ?? ''}${d.archivoNombre ?? ''}`) ? <iframe title="Vista previa" src={`/api/repositorio-docs/${d.id}/archivo?inline=1`} className="w-full rounded-lg bg-white" style={{ height: 'calc(100vh - 170px)', minHeight: 420 }} /> : /* eslint-disable-next-line @next/next/no-img-element */ <img alt={d.titulo} src={`/api/repositorio-docs/${d.id}/archivo?inline=1`} className="max-w-full mx-auto rounded-lg" />)}
           {d && esArchivo && !inline && <div className="h-[40vh] flex flex-col items-center justify-center gap-3 text-center text-[#7f8a9c]"><Icono d={d} /><p className="text-[13px]">Este formato no tiene vista previa en el portal.</p><a href={`/api/repositorio-docs/${d.id}/archivo`} className="text-[12px] text-indigo-300 underline">Descargar {d.archivoNombre}</a></div>}
-          {error && !d && <p className="text-[13px] text-red-300 p-4">{error} <Link href="/documentos" className="underline">Volver a Documentos</Link></p>}
+          {error && !d && <p className="text-[13px] text-red-300 p-4">{error} <Link href="/documentos" className="underline">Volver a Base de conocimiento</Link></p>}
         </div>
         {d && (
           <aside className="w-full lg:w-[320px] flex-shrink-0 p-4 space-y-3" style={caja}>

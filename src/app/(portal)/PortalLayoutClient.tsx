@@ -30,7 +30,7 @@ const sections: NavSection[] = [
     items: [
       { href: '/oficina', label: 'Oficina',   icon: 'M2 20h20M5 20V8l7-5 7 5v12M9 20v-5h6v5' },
       { href: '/hub',      label: 'HUB',       icon: 'M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z' },
-      { href: '/documentos', label: 'Documentos', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
+      { href: '/documentos', label: 'Base de conocimiento', icon: 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z' },
       { href: '/catalogo-demos', label: 'Demos', icon: 'M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z' },
     ],
   },
@@ -44,7 +44,6 @@ const sections: NavSection[] = [
     id: 'analisis', label: 'Análisis', superAdmin: true,
     items: [
       { href: '/traceability', label: 'Trazabilidad', icon: 'M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z' },
-      { href: '/graph',        label: 'Grafo',        icon: 'M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1' },
       { href: '/reportes',     label: 'Reportes',     icon: 'M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z' },
     ],
   },
@@ -119,7 +118,7 @@ export default function PortalLayoutClient({
     if (pathname === '/traceability') return 'Trazabilidad';
     if (pathname === '/oficina') return 'Oficina Virtual';
     if (pathname === '/hub') return 'HUB';
-    if (pathname === '/documentos' || pathname.startsWith('/documentos/')) return 'Documentos';
+    if (pathname === '/documentos' || pathname.startsWith('/documentos/')) return 'Base de conocimiento';
     if (pathname === '/catalogo-demos') return 'Catálogo de demos';
     if (pathname === '/hub/team') return 'Equipo';
     if (pathname === '/hub/business') return 'Business';

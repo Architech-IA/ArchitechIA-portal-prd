@@ -1,7 +1,8 @@
-import DocumentosView from './DocumentosView'
+import { Suspense } from 'react'
+import BaseConocimiento from './BaseConocimiento'
 
 export const dynamic = 'force-dynamic'
 
 export default function PaginaDocumentos() {
-  return <DocumentosView />
+  return <Suspense><BaseConocimiento /></Suspense>
 }

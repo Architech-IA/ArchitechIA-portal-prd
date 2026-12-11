@@ -55,7 +55,7 @@ function Historial({ nombre, datos, unidad, tono }: { nombre: string; datos: num
 const ACCESOS = [
   { href: '/hub/operations', label: 'Operaciones', Icono: Activity },
   { href: '/catalogo-demos', label: 'Catálogo de demos', Icono: Boxes },
-  { href: '/documentos', label: 'Documentos', Icono: FileText },
+  { href: '/documentos', label: 'Base de conocimiento', Icono: FileText },
   { href: '/oficina', label: 'Oficina', Icono: Briefcase },
   { href: '/backlog', label: 'Backlog', Icono: ClipboardList },
   { href: '/inbox', label: 'Correo', Icono: Mail },
