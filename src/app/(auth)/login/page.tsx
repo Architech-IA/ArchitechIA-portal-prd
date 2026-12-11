@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { signIn } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 
@@ -11,6 +11,12 @@ export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError]       = useState('');
   const [loading, setLoading]   = useState(false);
+
+  useEffect(() => {
+    const codigo = new URLSearchParams(window.location.search).get('error');
+    if (codigo === 'AccessDenied') setError('Esa cuenta de Google no está autorizada. Pide a un administrador que registre tu correo.');
+    else if (codigo && codigo !== 'CredentialsSignin') setError('No se pudo entrar con Google. Inténtalo de nuevo.');
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -125,6 +131,38 @@ export default function LoginPage() {
               )}
             </button>
           </form>
+
+          <div className="flex items-center gap-3 my-5" aria-hidden="true">
+            <div className="h-px flex-1 bg-gray-800" />
+            <span className="text-xs text-[#7f8a9c]">o</span>
+            <div className="h-px flex-1 bg-gray-800" />
+          </div>
+          <button
+            type="button"
+            onClick={() => signIn('google', { callbackUrl: '/' })}
+            className="w-full py-3 bg-gray-800 border border-gray-700 text-white font-semibold rounded-xl hover:bg-gray-700 focus-visible:ring-2 focus-visible:ring-orange-500 focus:outline-none transition-colors flex items-center justify-center gap-3"
+          >
+            <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
+              <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.74 3.27-8.1Z" />
+              <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.65l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23Z" />
+              <path fill="#FBBC05" d="M5.84 14.11a6.6 6.6 0 0 1 0-4.22V7.05H2.18a11 11 0 0 0 0 9.9l3.66-2.84Z" />
+              <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1A11 11 0 0 0 2.18 7.05l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38Z" />
+            </svg>
+            Entrar con Google
+          </button>
+          <button
+            type="button"
+            onClick={() => signIn('zoho', { callbackUrl: '/' })}
+            className="mt-3 w-full py-3 bg-gray-800 border border-gray-700 text-white font-semibold rounded-xl hover:bg-gray-700 focus-visible:ring-2 focus-visible:ring-orange-500 focus:outline-none transition-colors flex items-center justify-center gap-3"
+          >
+            <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="1" y="7" width="5" height="10" rx="1" fill="#E42527" transform="rotate(-8 3.5 12)" />
+              <rect x="6.5" y="6" width="5" height="11" rx="1" fill="#089949" transform="rotate(6 9 11.5)" />
+              <rect x="12" y="7" width="5" height="10" rx="1" fill="#1A6EBF" transform="rotate(-6 14.5 12)" />
+              <rect x="17.5" y="7" width="5" height="10" rx="1" fill="#F9B21D" />
+            </svg>
+            Entrar con Zoho
+          </button>
 
           <p className="text-center text-xs text-[#7f8a9c] mt-6">
             Acceso exclusivo para miembros del equipo ArchiTechIA
