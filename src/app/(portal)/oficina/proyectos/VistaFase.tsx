@@ -149,7 +149,7 @@ export default function VistaFase({ onIniciarActividad, onNuevaGeneral, creandoG
       {error && <p className="text-[11px] text-red-300">{error}</p>}
 
       {/* Lo que falta para cerrar la fase (50 %) junto al trabajo de la fase (50 %) */}
-      <div className={`grid grid-cols-1 gap-4 items-start lg:grid-cols-[minmax(0,7fr)_minmax(0,3fr)]`}>
+      <div className={`grid grid-cols-1 gap-4 items-start lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]`}>
         <section className="rounded-xl overflow-hidden flex flex-col" style={{ background: 'rgba(255,255,255,0.025)', border: '1px solid rgba(255,255,255,0.06)', height: 620 }}>
           <header className="flex items-center gap-4 px-4 py-2.5 border-b border-white/5 flex-shrink-0" style={{ background: 'linear-gradient(90deg,rgba(249,115,22,0.05),transparent 60%)' }}>
             <button onClick={() => { setPanelModo('general'); if (general) onElegirSesion?.(general.id) }} className="text-[11px] font-semibold uppercase tracking-[0.08em] transition-colors hover:text-gray-100" aria-pressed={panelModo === 'general'}
