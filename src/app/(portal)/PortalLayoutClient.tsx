@@ -292,7 +292,9 @@ export default function PortalLayoutClient({
           className="flex items-center justify-between px-3"
           style={{ height: '52px', flexShrink: 0, borderBottom: '1px solid rgba(255,255,255,0.05)' }}
         >
-          {!isCollapsed ? (
+          {escritorio ? (
+            <span className="flex-1" />
+          ) : !isCollapsed ? (
             <button
               className="flex items-center gap-2.5 flex-1 min-w-0 rounded-lg py-1 px-1 -mx-1 transition-all"
               style={{ background: 'transparent' }}
