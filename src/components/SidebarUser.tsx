@@ -1,5 +1,9 @@
 'use client';
 
+import FotoUsuario from '@/components/FotoUsuario';
+import { useEffect, useState } from 'react';
+
+const URL_APP_ESCRITORIO = '/descargas/escritorio/ArchiTechIA-Portal-Setup.exe';
 import { useSession, signOut } from 'next-auth/react';
 
 const ROLE_LABELS: Record<string, string> = {
@@ -50,14 +54,25 @@ export default function SidebarUser({ collapsed = false }: { collapsed?: boolean
 
   const Avatar = ({ size = 32 }: { size?: number }) => (
     <div
-      className="rounded-lg flex items-center justify-center overflow-hidden flex-shrink-0"
+      className="rounded-full border-2 border-orange-500/70 flex items-center justify-center overflow-hidden flex-shrink-0"
       style={{ width: size, height: size, ...avatarStyle }}
     >
-      {avatar
-        ? <img src={avatar} alt={name} className="w-full h-full object-cover" />
-        : <span className="font-semibold text-white" style={{ fontSize: size * 0.36 }}>{initials}</span>
-      }
+      <FotoUsuario src={avatar} alt={name} className="w-full h-full object-cover">
+        <span className="font-semibold text-white" style={{ fontSize: size * 0.36 }}>{initials}</span>
+      </FotoUsuario>
     </div>
+  );
+
+  const [ofrecerApp, setOfrecerApp] = useState(false);
+  useEffect(() => {
+    const w = window as unknown as { architechiaDesktop?: unknown };
+    setOfrecerApp(/Windows/i.test(navigator.userAgent) && !w.architechiaDesktop);
+  }, []);
+  const AYUDA_APP = 'App de escritorio para Windows. Se actualiza sola. Si Windows muestra «Windows protegió su PC», pulsa «Más información» y luego «Ejecutar de todas formas».';
+  const DescargaIcon = () => (
+    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75} d="M12 4v11m0 0l-4-4m4 4l4-4M5 20h14" />
+    </svg>
   );
 
   const LogoutIcon = () => (
@@ -72,6 +87,13 @@ export default function SidebarUser({ collapsed = false }: { collapsed?: boolean
         className="p-2 flex flex-col items-center gap-2"
         style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}
       >
+        {ofrecerApp && (
+          <a href={URL_APP_ESCRITORIO} title={AYUDA_APP} aria-label="Descargar app de escritorio"
+            className="w-8 h-8 rounded-lg flex items-center justify-center transition-all"
+            style={{ color: '#FF7A2F', background: 'rgba(255,122,47,0.08)' }}>
+            <DescargaIcon />
+          </a>
+        )}
         <div title={`${name} — ${ROLE_LABELS[role] ?? role}`}>
           <Avatar size={34} />
         </div>
@@ -91,6 +113,15 @@ export default function SidebarUser({ collapsed = false }: { collapsed?: boolean
 
   return (
     <div className="px-3 py-3" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+      {ofrecerApp && (
+        <a href={URL_APP_ESCRITORIO} title={AYUDA_APP}
+          className="flex items-center gap-2 mb-2.5 px-2.5 py-2 rounded-lg transition-all"
+          style={{ fontSize: '11.5px', fontWeight: 500, color: '#FF7A2F', background: 'rgba(255,122,47,0.08)', border: '1px solid rgba(255,122,47,0.18)' }}>
+          <DescargaIcon />
+          <span className="flex-1 truncate">Descargar app de escritorio</span>
+          <span style={{ fontSize: '10px', color: '#7f8a9c' }}>Windows</span>
+        </a>
+      )}
       <div className="flex items-center gap-2.5 px-1">
         <Avatar size={32} />
         <div className="flex-1 min-w-0">
