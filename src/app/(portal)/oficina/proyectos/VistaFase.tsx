@@ -7,7 +7,6 @@ import { TITULO_DE_TAB } from '../../solutions/pilots/[id]/ArbolArtefactos'
 import type { TabKey } from '../../solutions/pilots/[id]/espacio'
 import FaseSesiones from './FaseSesiones'
 import ActividadesDeFase from './ActividadesDeFase'
-import NotasDeFase from './NotasDeFase'
 import { post, hace, ETIQUETA_BLOQUE, type FasesRes, type FaseVista, type FaseActividadVista, type RecursoFase, type SesionRes } from './api'
 
 // Vista de UNA fase del proyecto (una pestaña por fase en Oficina > Proyectos): qué se busca, qué hay que hacer,
@@ -277,9 +276,6 @@ export default function VistaFase({ onIniciarActividad, onNuevaGeneral, creandoG
                   </div>))}
               </div>
             </Seccion>)}
-          <Seccion titulo="Notas de la fase">
-            <NotasDeFase key={`${proyectoId}-${fase.clave}`} proyectoId={proyectoId} clave={fase.clave} esPreventa={fase.bloque === 'PREVENTA'} soloLectura={!!data.iniciado && fase.estado === 'PENDIENTE'} />
-          </Seccion>
         </div>
 
       </div>
