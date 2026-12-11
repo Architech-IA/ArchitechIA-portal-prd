@@ -100,7 +100,8 @@ export default function PanelRico({ proyectoId, fase, clave, valor, onCambio, so
   const [pag, setPag] = useState({ n: 1, P: 1188 })
   const paginando = useRef(false)
   const ultimoAncho = useRef<number | undefined>(undefined)
-  const GAP = 28, MARGEN_SUP = 64, MARGEN_INF = 64
+  const GAP = 28, MARGEN_INF = 64
+  const altoEd = useRef(0) // alto del documento tras la última paginación (para detectar cambios de alto ajenos)
 
   // los destellos de IA se colocan junto a cada título de sección (## y ###) y siguen al texto mientras se edita
   const medir = useCallback(() => {
@@ -116,8 +117,22 @@ export default function PanelRico({ proyectoId, fase, clave, valor, onCambio, so
     const ed = h?.querySelector('.doc-rico') as HTMLElement | null
     if (!h || !ed) return
     paginando.current = true
+    // Al quitar los saltos el documento se acorta un instante y el navegador movía la vista. Se guarda dónde está en pantalla
+    // la línea que se edita (si se ve) para dejarla en el mismo sitio; si no se está editando a la vista, se conserva el desplazamiento.
+    const caja = h.closest('[data-desplaza]') as HTMLElement | null
+    const desplazado = caja?.scrollTop ?? 0
+    const nodo = window.getSelection()?.focusNode ?? null
+    let linea = nodo && ed.contains(nodo) ? (nodo instanceof Element ? nodo : nodo.parentElement) : null
+    let lineaY = 0
+    if (linea && caja) {
+      const r = linea.getBoundingClientRect()
+      const v = caja.getBoundingClientRect()
+      if (r.bottom <= v.top || r.top >= v.bottom) linea = null
+      else lineaY = r.top
+    }
     try {
       const P = Math.round((h.clientWidth * 297) / 210)
+      const MARGEN_SUP = h.classList.contains('hoja-marca') ? 100 : 64
       const paso = P + GAP
       h.style.height = ''
       ed.querySelectorAll('[data-pg]').forEach(n => {
@@ -127,12 +142,23 @@ export default function PanelRico({ proyectoId, fase, clave, valor, onCambio, so
         if (!(el.getAttribute('style') ?? '').trim()) el.removeAttribute('style')
       })
       const bloques: HTMLElement[] = []
-      for (const ch of Array.from(ed.children)) {
-        if (ch.tagName === 'UL' || ch.tagName === 'OL') bloques.push(...(Array.from(ch.children) as HTMLElement[]))
-        else bloques.push(ch as HTMLElement)
+      const juntar = (padre: Element) => {
+        for (const ch of Array.from(padre.children)) {
+          const t = ch.tagName
+          if (t === 'UL' || t === 'OL' || t === 'DIV' || t === 'SECTION' || t === 'ARTICLE') juntar(ch)
+          else if (t === 'LI' && ch.querySelector(':scope > ul, :scope > ol')) {
+            // el texto del ítem como bloque propio (su primer hijo) y luego sus subítems
+            const primero = ch.firstElementChild as HTMLElement | null
+            bloques.push(primero && !/^(UL|OL)$/.test(primero.tagName) ? primero : (ch as HTMLElement))
+            ch.querySelectorAll(':scope > ul, :scope > ol').forEach(juntar)
+          } else bloques.push(ch as HTMLElement)
+        }
       }
+      juntar(ed)
+      const esTitulo = (el: HTMLElement | undefined) => !!el && /^H[1-4]$/.test(el.tagName)
       const base = () => h.getBoundingClientRect().top
-      for (const b of bloques) {
+      for (let i = 0; i < bloques.length; i++) {
+        let b = bloques[i]
         const r = b.getBoundingClientRect()
         const top = r.top - base()
         const alto = r.height
@@ -140,6 +166,13 @@ export default function PanelRico({ proyectoId, fase, clave, valor, onCambio, so
         const limite = k * paso + P - MARGEN_INF
         const cabe = alto <= P - MARGEN_SUP - MARGEN_INF
         if ((top + alto > limite && cabe) || top >= limite) {
+          // Un título no se queda solo al pie de una hoja: salta junto con el bloque que lo sigue
+          const previo = bloques[i - 1]
+          if (esTitulo(previo) && !previo.hasAttribute('data-pg')) {
+            const tp = previo.getBoundingClientRect().top - base()
+            if (Math.floor(tp / paso) === k && tp > k * paso + MARGEN_SUP + 1) b = previo
+          }
+          const top = b.getBoundingClientRect().top - base()
           const destino = (k + 1) * paso + MARGEN_SUP
           const delta = destino - top
           if (delta > 0) {
@@ -150,10 +183,15 @@ export default function PanelRico({ proyectoId, fase, clave, valor, onCambio, so
           }
         }
       }
+      altoEd.current = ed.offsetHeight
       const n = Math.max(1, Math.ceil((h.clientHeight + GAP) / paso))
       h.style.height = n * paso - GAP + 'px'
       setPag(prev => (prev.n === n && prev.P === P ? prev : { n, P }))
     } finally {
+      if (caja) {
+        caja.scrollTop = desplazado
+        if (linea && linea !== ed && linea.isConnected) caja.scrollTop += linea.getBoundingClientRect().top - lineaY
+      }
       paginando.current = false
     }
     medir()
@@ -168,10 +206,13 @@ export default function PanelRico({ proyectoId, fase, clave, valor, onCambio, so
     mo.observe(ed, { childList: true, subtree: true, characterData: true })
     const ro = new ResizeObserver(() => { const w = h.clientWidth; if (w !== ultimoAncho.current) { ultimoAncho.current = w; prog() } })
     ro.observe(h)
+    // Cambios de alto que no vienen de la paginación (la fuente Poppins carga tarde, imágenes, tablas)
+    const roAlto = new ResizeObserver(() => { if (!paginando.current && Math.abs(ed.offsetHeight - altoEd.current) > 1) prog() })
+    roAlto.observe(ed)
     ed.addEventListener('load', prog, true)
     ;(document as unknown as { fonts?: { ready: Promise<unknown> } }).fonts?.ready.then(prog)
     prog()
-    return () => { if (t) clearTimeout(t); mo.disconnect(); ro.disconnect(); ed.removeEventListener('load', prog, true) }
+    return () => { if (t) clearTimeout(t); mo.disconnect(); ro.disconnect(); roAlto.disconnect(); ed.removeEventListener('load', prog, true) }
   }, [paginar, valor])
   useEffect(() => {
     medir()
@@ -225,7 +266,7 @@ export default function PanelRico({ proyectoId, fase, clave, valor, onCambio, so
   }
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto p-4">
+    <div data-desplaza className="flex-1 min-h-0 overflow-y-auto p-4" style={{ overflowAnchor: 'none' }}>
       {ia && <PanelIADoc proyectoId={proyectoId} fase={fase} clave={clave} alcance={{ tipo: ia.tipo, titulo: ia.titulo, n: ia.n }} obtener={obtener} aHtml={m => sanitizarHtml(aHtml(m))} onAplicar={aplicar} onCerrar={() => setIa(null)} secciones={marcas.map(m => ({ i: m.i, titulo: m.titulo, nivel: m.nivel }))} onElegirSeccion={(i, t) => setIa({ tipo: 'seccion', i, titulo: t, n: i + 1 })} />}
       <style>{`@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
 .hoja-marca{font-family:'Poppins',var(--font-archivo),sans-serif}
@@ -246,7 +287,7 @@ export default function PanelRico({ proyectoId, fase, clave, valor, onCambio, so
 .hoja-marca .marca-pie-pag{position:absolute;left:64px;right:64px;height:3px;background:linear-gradient(90deg,transparent,#f9a67e,transparent);pointer-events:none}`}</style>
       <div className="rounded-2xl p-4 space-y-4 mx-auto max-w-[1180px]" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', backdropFilter: 'blur(18px)', boxShadow: '0 8px 40px rgba(0,0,0,0.35)' }}>
         {leyenda && <p className="text-[11px] text-amber-300 print:hidden">{leyenda}</p>}
-        <div ref={hoja} className={(marca ? 'hoja-marca ' : '') + 'hoja-pag relative mx-auto max-w-[840px] overflow-hidden'} style={{ ...(marca ? {} : { fontFamily: 'var(--font-archivo)' }), backgroundImage: `linear-gradient(to bottom, #fff 0, #fff ${pag.P}px, transparent ${pag.P}px)`, backgroundSize: `100% ${pag.P + GAP}px`, backgroundRepeat: 'repeat-y' }}>
+        <div ref={hoja} className={(marca ? 'hoja-marca ' : '') + 'hoja-pag relative mx-auto max-w-[840px] overflow-clip'} style={{ ...(marca ? {} : { fontFamily: 'var(--font-archivo)' }), backgroundImage: `linear-gradient(to bottom, #fff 0, #fff ${pag.P}px, transparent ${pag.P}px)`, backgroundSize: `100% ${pag.P + GAP}px`, backgroundRepeat: 'repeat-y' }}>
           <style>{`@media print{.hoja-pag{background:none !important;height:auto !important}.hoja-pag [data-pg]{margin-top:0 !important}}`}</style>
           {marca && Array.from({ length: pag.n }, (_, k) => {
             const y = k * (pag.P + GAP)
