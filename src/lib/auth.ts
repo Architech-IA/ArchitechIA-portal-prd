@@ -26,13 +26,8 @@ export const authOptions: NextAuthOptions = {
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID!,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET!,
-      authorization: {
-        params: {
-          scope: 'openid email profile https://www.googleapis.com/auth/calendar.events',
-          access_type: 'offline',
-          prompt: 'consent',
-        },
-      },
+      // Solo permisos básicos. El calendario lo pide el servicio en Rust al conectarlo desde el perfil.
+      authorization: { params: { scope: 'openid email profile', prompt: 'select_account' } },
     }),
     CredentialsProvider({
       name: 'credentials',
@@ -71,35 +66,26 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
-    async signIn({ user, account, credentials }) {
-      if (account?.provider === 'google' && account.access_token) {
-        const email = user.email!;
-        const existingUser = await prisma.user.findUnique({ where: { email } });
-
-        if (existingUser) {
-          await prisma.user.update({
-            where: { email },
-            data: {
-              googleAccessToken: account.access_token,
-              googleRefreshToken: account.refresh_token,
-              googleTokenExpiry: account.expires_at ? new Date(account.expires_at * 1000) : null,
-            },
-          });
-        } else {
-          const hashedPassword = await (await import('bcryptjs')).hash(Math.random().toString(36).slice(2) + Date.now().toString(36), 12);
-          await prisma.user.create({
-            data: {
-              name: user.name || email.split('@')[0],
-              email,
-              password: hashedPassword,
-              role: 'PARTNER',
-              avatar: (user as { image?: string }).image || null,
-              googleAccessToken: account.access_token,
-              googleRefreshToken: account.refresh_token,
-              googleTokenExpiry: account.expires_at ? new Date(account.expires_at * 1000) : null,
-            },
-          });
+    async signIn({ user, account, profile, credentials }) {
+      if (account?.provider === 'google') {
+        // Solo entran usuarios que ya existen, con correo verificado por Google. Nunca se crean cuentas.
+        const verificado = (profile as { email_verified?: boolean } | undefined)?.email_verified === true;
+        const existente = verificado && user.email
+          ? await prisma.user.findFirst({
+              where: { email: { equals: user.email, mode: 'insensitive' } },
+              select: { id: true, email: true, name: true, role: true, avatar: true },
+            })
+          : null;
+        if (!existente) {
+          await logSession(null, user.email || null, 'FAILED_LOGIN', false, 'Google: correo no autorizado');
+          return false;
         }
+        const foto = (profile as { picture?: string } | undefined)?.picture;
+        if (!existente.avatar && foto && /^https:\/\/[^/]+\.googleusercontent\.com\//.test(foto)) {
+          await prisma.user.update({ where: { id: existente.id }, data: { avatar: foto } });
+          existente.avatar = foto;
+        }
+        Object.assign(user, existente);
       }
 
       if (user?.id) {
@@ -114,12 +100,6 @@ export const authOptions: NextAuthOptions = {
         token.avatar = (user as unknown as { avatar: string | null }).avatar;
         token.googleConnected = (user as unknown as { googleConnected: boolean }).googleConnected;
         token.microsoftConnected = (user as unknown as { microsoftConnected: boolean }).microsoftConnected;
-      }
-      if (account?.provider === 'google') {
-        token.googleAccessToken = account.access_token;
-        token.googleRefreshToken = account.refresh_token;
-        token.googleTokenExpiry = account.expires_at;
-        token.googleConnected = true;
       }
       // Google OAuth no incluye role/avatar en el objeto user — buscar en DB si falta
       if (!token.role && token.email) {
@@ -137,6 +117,9 @@ export const authOptions: NextAuthOptions = {
           console.error('JWT role fetch error:', e);
         }
       }
+      // Con Google/Zoho, `sub` es el id del proveedor; la API en Rust lee `sub` como id del usuario
+      // y fallaba al guardar (FK de userId). Se alinea siempre con el id real del portal.
+      if (token.id) token.sub = token.id as string;
       return token;
     },
     async session({ session, token }) {
