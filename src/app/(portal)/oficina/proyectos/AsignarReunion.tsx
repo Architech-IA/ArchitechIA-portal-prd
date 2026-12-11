@@ -21,7 +21,7 @@ const etiq: React.CSSProperties = { display: 'block', fontSize: 11, fontWeight: 
 const fechaCorta = (v: string) => new Date(v).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'America/Bogota' })
 
 export default function AsignarReunion({ proyectoId, faseClave, tituloSugerido, onCerrar, onListo }: {
-  proyectoId: string; faseClave: string; tituloSugerido: string; onCerrar: () => void; onListo: (tituloReunion: string) => Promise<void>
+  proyectoId: string; faseClave: string; tituloSugerido: string; onCerrar: () => void; onListo: (tituloReunion: string, reunionId: string) => Promise<void>
 }) {
   const [modo, setModo] = useState<'existente' | 'nueva'>('existente')
   const [datos, setDatos] = useState<Res | null>(null)
@@ -65,7 +65,7 @@ export default function AsignarReunion({ proyectoId, faseClave, tituloSugerido, 
       const ya = previas.some(i => i.meeting?.id === reunion.id || i.meetingId === reunion.id)
       if (!ya) await post(`/api/leads/${leadId}/interactions`, { type: 'MEETING', meetingId: reunion.id })
     }
-    await onListo(reunion.titulo)
+    await onListo(reunion.titulo, reunion.id)
   }
 
   async function confirmar() {

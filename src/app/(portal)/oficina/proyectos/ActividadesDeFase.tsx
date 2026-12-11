@@ -114,7 +114,11 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
           </div>)
       })}
       {error && <p className="text-[11px] text-red-300">{error}</p>}
-      {reunionDe && <AsignarReunion proyectoId={proyectoId} faseClave={fase.clave} tituloSugerido={`${(reunionDe.entregable?.titulo ?? 'Reunión').replace(/ agendada$/i, '')} · ${fase.nombre}`.slice(0, 120)} onCerrar={() => setReunionDe(null)} onListo={async t => { if (reunionDe.status === 'DONE') { setReunionDe(null); onCambio?.() } else await enviar(reunionDe, 'completar', `Reunión: ${t}`) }} />}
+      {reunionDe && <AsignarReunion proyectoId={proyectoId} faseClave={fase.clave} tituloSugerido={`${(reunionDe.entregable?.titulo ?? 'Reunión').replace(/ agendada$/i, '')} · ${fase.nombre}`.slice(0, 120)} onCerrar={() => setReunionDe(null)} onListo={async (_t, rid) => {
+        const enlace = `${window.location.origin}/meetings?m=${encodeURIComponent(rid)}`
+        if (reunionDe.status === 'DONE' && reunionDe.entregable) { await post(`/api/proyectos/${proyectoId}/fases/entregable`, { fase: fase.clave, clave: reunionDe.entregable.clave, ok: true, evidencia: enlace }); setReunionDe(null); onCambio?.() }
+        else await enviar(reunionDe, 'completar', enlace)
+      }} />}
     </div>
   )
 }

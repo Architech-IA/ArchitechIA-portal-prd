@@ -109,6 +109,12 @@ export default function MeetingsPage() {
     ]).then(([m, u, c]) => { setMeetings(m); setUsers(u); setClientes(Array.isArray(c) ? c : []); setLoading(false); });
   }, []);
 
+  // /meetings?m=<id>: abre esa reunión (así se llega desde el entregable de la fase)
+  useEffect(() => {
+    const m = new URLSearchParams(window.location.search).get('m')
+    if (m) setHubMeetingId(m)
+  }, [])
+
   // dia: fecha elegida (AAAA-MM-DD); si no se pasa, se usa la de hoy
   const openNew = (dia?: string) => {
     const now = new Date();
