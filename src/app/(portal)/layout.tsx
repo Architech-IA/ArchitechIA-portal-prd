@@ -37,11 +37,15 @@ export default async function PortalLayout({ children }: { children: React.React
 
   // La app de escritorio (Electron) añade esta cabecera solo a las peticiones al portal.
   // Con ella el portal oculta su barra superior: buscar y notificaciones pasan a la barra de la app.
-  const escritorio = !!(await headers()).get('x-architechia-desktop');
+  const versionApp = (await headers()).get('x-architechia-desktop') ?? '';
+  const escritorio = !!versionApp;
+  // Desde la 0.4.2 la barra de título de la app trae el botón para colapsar el menú
+  const [vMa, vMe, vPa] = versionApp.split('.').map(n => parseInt(n, 10) || 0);
+  const sidebarEnBarra = escritorio && (vMa > 0 || vMe > 4 || (vMe === 4 && vPa >= 2));
 
   return (
     <PageTitleProvider>
-      <PortalLayoutClient isSuperAdmin={isSuperAdmin} initialCollapsed={initialCollapsed} escritorio={escritorio}>
+      <PortalLayoutClient isSuperAdmin={isSuperAdmin} initialCollapsed={initialCollapsed} escritorio={escritorio} sidebarEnBarra={sidebarEnBarra}>
         {children}
       </PortalLayoutClient>
     </PageTitleProvider>

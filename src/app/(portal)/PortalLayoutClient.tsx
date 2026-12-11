@@ -85,11 +85,13 @@ export default function PortalLayoutClient({
   isSuperAdmin: serverIsSuperAdmin,
   initialCollapsed = false,
   escritorio = false,
+  sidebarEnBarra = false,
 }: {
   children: React.ReactNode;
   isSuperAdmin: boolean;
   initialCollapsed?: boolean;
   escritorio?: boolean;
+  sidebarEnBarra?: boolean;
 }) {
   const pathname = usePathname();
   const { title: pageTitleOverride } = usePageTitleOverride();
@@ -198,6 +200,13 @@ export default function PortalLayoutClient({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [pantallaCompleta]);
+
+  // Botón de la barra de título de la app de escritorio (main.js lo dispara con executeJavaScript)
+  useEffect(() => {
+    const alternar = () => toggleCollapse();
+    window.addEventListener('architechia:sidebar', alternar);
+    return () => window.removeEventListener('architechia:sidebar', alternar);
+  });
 
   const toggleCollapse = () => {
     setCollapsed(prev => {
@@ -340,7 +349,7 @@ export default function PortalLayoutClient({
 
         {/* Nav */}
         <nav className="flex-1 px-2 py-2 overflow-y-auto overflow-x-hidden">
-          {(isCollapsed || (escritorio && !isMobile)) && (
+          {(isCollapsed || (escritorio && !sidebarEnBarra && !isMobile)) && !(sidebarEnBarra && !isMobile) && (
             <button onClick={toggleCollapse} title={isCollapsed ? 'Expandir sidebar' : 'Colapsar sidebar'}
               className={`w-full flex items-center ${isCollapsed ? 'justify-center' : 'justify-end px-2'} py-2 mb-2 rounded-lg transition-all`}
               style={{ color: '#7f8a9c' }}
