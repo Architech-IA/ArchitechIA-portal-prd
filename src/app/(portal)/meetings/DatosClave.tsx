@@ -24,6 +24,7 @@ export const TIPOS = [
   { value: 'COMMERCIAL', label: 'Comercial' },
   { value: 'ADVISORY', label: 'Asesoría' },
   { value: 'PROVIDER', label: 'Proveedores' },
+  { value: 'PROJECT', label: 'Proyecto' },
 ];
 
 import { DAILY_LINK, EQUIPO } from '@/lib/agendador/plantillas';

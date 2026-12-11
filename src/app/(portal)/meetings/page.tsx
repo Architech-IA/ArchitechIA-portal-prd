@@ -32,6 +32,7 @@ const TYPE_COLORS: Record<string, string> = {
   COMMERCIAL:        'bg-orange-500/20 text-orange-400 border-orange-500/30',
   ADVISORY:          'bg-purple-500/20 text-purple-400 border-purple-500/30',
   PROVIDER:          'bg-emerald-500/20 text-emerald-400 border-emerald-500/30',
+  PROJECT:           'bg-amber-500/20 text-amber-400 border-amber-500/30',
 };
 
 const TYPE_LABELS: Record<string, string> = {
@@ -40,6 +41,7 @@ const TYPE_LABELS: Record<string, string> = {
   COMMERCIAL: 'Comercial',
   ADVISORY: 'Asesoría',
   PROVIDER: 'Proveedores',
+  PROJECT: 'Proyecto',
 };
 
 const TYPE_SHORT: Record<string, string> = {
@@ -48,6 +50,7 @@ const TYPE_SHORT: Record<string, string> = {
   COMMERCIAL: 'Comercial',
   ADVISORY: 'Asesoría',
   PROVIDER: 'Proveedores',
+  PROJECT: 'Proyecto',
 };
 
 const STATUS_COLORS: Record<string, string> = {
@@ -524,6 +527,7 @@ export default function MeetingsPage() {
                             COMMERCIAL: 'bg-orange-600/80 border-orange-500',
                             ADVISORY: 'bg-purple-600/80 border-purple-500',
                             PROVIDER: 'bg-emerald-600/80 border-emerald-500',
+                            PROJECT: 'bg-amber-600/80 border-amber-500',
                           };
                           const cls = colorMap[m.type] ?? 'bg-gray-600/80 border-gray-500';
                           return (
@@ -622,7 +626,7 @@ export default function MeetingsPage() {
                           <p className="text-lg font-bold text-gray-300 leading-none">{getDayUTC5(m.date)}</p>
                         </div>
                         {/* Barra de tipo */}
-                        <div className="w-0.5 self-stretch rounded-full flex-shrink-0" style={{ background: m.type === 'COMMERCIAL' ? '#f97316' : m.type === 'INTERNAL_DAILY' ? '#3b82f6' : m.type === 'INTERNAL_WORKSHOP' ? '#06b6d4' : m.type === 'ADVISORY' ? '#a855f7' : m.type === 'PROVIDER' ? '#10b981' : '#6b7280' }} />
+                        <div className="w-0.5 self-stretch rounded-full flex-shrink-0" style={{ background: m.type === 'COMMERCIAL' ? '#f97316' : m.type === 'INTERNAL_DAILY' ? '#3b82f6' : m.type === 'INTERNAL_WORKSHOP' ? '#06b6d4' : m.type === 'ADVISORY' ? '#a855f7' : m.type === 'PROVIDER' ? '#10b981' : m.type === 'PROJECT' ? '#f59e0b' : '#6b7280' }} />
                         {/* Info */}
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-white truncate">{m.title}</p>

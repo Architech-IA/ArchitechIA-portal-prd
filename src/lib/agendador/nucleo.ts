@@ -6,7 +6,7 @@ import { PLANTILLAS } from './plantillas';
 export type Accion = 'crear' | 'mover' | 'editar' | 'cancelar' | 'consultar';
 
 export const TIPOS_REUNION: Record<string, string> = {
-  COMMERCIAL: 'Comercial', INTERNAL_DAILY: 'Interna (daily)', INTERNAL_WORKSHOP: 'Interna (taller)', ADVISORY: 'Asesoría', PROVIDER: 'Proveedor', OTHER: 'Otra',
+  COMMERCIAL: 'Comercial', INTERNAL_DAILY: 'Interna (daily)', INTERNAL_WORKSHOP: 'Interna (taller)', ADVISORY: 'Asesoría', PROVIDER: 'Proveedor', PROJECT: 'Proyecto', OTHER: 'Otra',
 };
 export const ESTADOS_REUNION: Record<string, string> = { SCHEDULED: 'Programada', COMPLETED: 'Completada' };
 

@@ -18,7 +18,7 @@ const ESTADOS: Record<string, [string, string]> = {
   PENDIENTE: ['Por aprobar', 'bg-orange-500/20 text-orange-300'], APROBADA: ['Aprobada', 'bg-green-500/20 text-green-300'],
   DESCARTADA: ['Descartada', 'bg-white/10 text-gray-400'], ERROR: ['Con error', 'bg-red-500/20 text-red-300'],
 };
-const TIPOS = [['INTERNAL_WORKSHOP', 'Interna - Workshop'], ['INTERNAL_DAILY', 'Interna - Daily'], ['COMMERCIAL', 'Comercial'], ['ADVISORY', 'Asesoría'], ['PROVIDER', 'Proveedores']];
+const TIPOS = [['INTERNAL_WORKSHOP', 'Interna - Workshop'], ['INTERNAL_DAILY', 'Interna - Daily'], ['COMMERCIAL', 'Comercial'], ['ADVISORY', 'Asesoría'], ['PROVIDER', 'Proveedores'], ['PROJECT', 'Proyecto']];
 
 const campo = 'w-full rounded-lg bg-white/[0.04] border border-white/10 px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-orange-500/60';
 const tarjeta = 'rounded-xl border border-white/10 bg-white/[0.02] p-4';

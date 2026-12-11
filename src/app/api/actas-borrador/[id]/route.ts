@@ -5,7 +5,7 @@ import { aprobar, iniciarProceso, SIN_AVANCE_MS } from '@/lib/actasTranscripcion
 import { persona } from '@/lib/actasTranscripcion/sesion';
 
 type Ctx = { params: Promise<{ id: string }> };
-const TIPOS = ['INTERNAL_DAILY', 'INTERNAL_WORKSHOP', 'COMMERCIAL', 'ADVISORY', 'PROVIDER'];
+const TIPOS = ['INTERNAL_DAILY', 'INTERNAL_WORKSHOP', 'COMMERCIAL', 'ADVISORY', 'PROVIDER', 'PROJECT'];
 
 export async function GET(request: NextRequest, { params }: Ctx) {
   if (!(await persona(request))) return NextResponse.json({ error: 'No autenticado' }, { status: 401 });
