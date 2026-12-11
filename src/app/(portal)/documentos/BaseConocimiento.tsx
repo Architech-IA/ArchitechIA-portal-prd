@@ -2,6 +2,7 @@
 
 import { useRouter, useSearchParams } from 'next/navigation'
 import { FileText, Share2 } from 'lucide-react'
+import { useSession } from 'next-auth/react'
 import DocumentosView from './DocumentosView'
 import GrafoView from '../graph/GrafoView'
 
@@ -9,7 +10,10 @@ import GrafoView from '../graph/GrafoView'
 export default function BaseConocimiento() {
   const router = useRouter()
   const sp = useSearchParams()
-  const tab = sp.get('tab') === 'grafo' ? 'grafo' : 'documentos'
+  // El grafo era solo para SUPERADMIN (/graph en proxy.ts): la pestaña conserva esa regla
+  const { data: sesion } = useSession()
+  const verGrafo = (sesion?.user as { role?: string } | undefined)?.role === 'SUPERADMIN'
+  const tab = verGrafo && sp.get('tab') === 'grafo' ? 'grafo' : 'documentos'
   const ir = (t: 'documentos' | 'grafo') => router.push(t === 'grafo' ? '/documentos?tab=grafo' : '/documentos', { scroll: false })
   const boton = (t: 'documentos' | 'grafo', etiqueta: string, Icono: typeof FileText) => (
     <button key={t} onClick={() => ir(t)} className="flex items-center gap-1.5 text-[12px] px-3 py-1.5 rounded-lg transition-colors"
@@ -21,7 +25,7 @@ export default function BaseConocimiento() {
     <div className="flex flex-col min-h-0 h-full">
       <div className="flex items-center gap-2 px-4 md:px-6 pt-4">
         {boton('documentos', 'Documentos', FileText)}
-        {boton('grafo', 'Grafo', Share2)}
+        {verGrafo && boton('grafo', 'Grafo', Share2)}
       </div>
       {tab === 'grafo'
         ? <div className="m-4 md:mx-6 rounded-2xl overflow-hidden" style={{ height: 'calc(100vh - 150px)', border: '1px solid rgba(255,255,255,0.08)' }}><GrafoView /></div>
