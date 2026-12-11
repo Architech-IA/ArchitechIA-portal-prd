@@ -290,7 +290,7 @@ export default function PortalLayoutClient({
         {/* Header: selector de workspace + toggle */}
         <div
           className="flex items-center justify-between px-3"
-          style={{ height: '52px', flexShrink: 0, borderBottom: '1px solid rgba(255,255,255,0.05)' }}
+          style={{ display: escritorio && !isMobile ? 'none' : undefined, height: '52px', flexShrink: 0, borderBottom: '1px solid rgba(255,255,255,0.05)' }}
         >
           {escritorio ? (
             <span className="flex-1" />
@@ -340,15 +340,15 @@ export default function PortalLayoutClient({
 
         {/* Nav */}
         <nav className="flex-1 px-2 py-2 overflow-y-auto overflow-x-hidden">
-          {isCollapsed && (
-            <button onClick={toggleCollapse} title="Expandir sidebar"
-              className="w-full flex items-center justify-center py-2 mb-2 rounded-lg transition-all"
+          {(isCollapsed || (escritorio && !isMobile)) && (
+            <button onClick={toggleCollapse} title={isCollapsed ? 'Expandir sidebar' : 'Colapsar sidebar'}
+              className={`w-full flex items-center ${isCollapsed ? 'justify-center' : 'justify-end px-2'} py-2 mb-2 rounded-lg transition-all`}
               style={{ color: '#7f8a9c' }}
               onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = '#FF7A2F'; (e.currentTarget as HTMLElement).style.background = 'rgba(255,90,0,0.1)'; }}
               onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = '#475569'; (e.currentTarget as HTMLElement).style.background = 'transparent'; }}
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={isCollapsed ? 'M13 5l7 7-7 7M5 5l7 7-7 7' : 'M11 19l-7-7 7-7m8 14l-7-7 7-7'} />
               </svg>
             </button>
           )}
