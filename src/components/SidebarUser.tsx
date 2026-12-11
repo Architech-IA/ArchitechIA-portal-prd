@@ -39,7 +39,14 @@ export default function SidebarUser({ collapsed = false }: { collapsed?: boolean
   const email   = session?.user?.email ?? '';
   const role    = (session?.user as { role?: string })?.role ?? '';
   const userId  = (session?.user as { id?: string })?.id ?? '';
-  const avatar  = (session?.user as { avatar?: string | null })?.avatar ?? null;
+  const avatarSesion = (session?.user as { avatar?: string | null })?.avatar ?? null;
+  // La sesión guarda la foto del momento del login: se lee la actual del perfil para no exigir volver a entrar.
+  const [avatarPerfil, setAvatarPerfil] = useState<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (!session?.user) return;
+    fetch('/api/profile').then(r => (r.ok ? r.json() : null)).then(d => { if (d && 'avatar' in d) setAvatarPerfil(d.avatar ?? null) }).catch(() => {});
+  }, [session?.user]);
+  const avatar  = avatarPerfil !== undefined ? avatarPerfil : avatarSesion;
   const initials = name
     .split(' ')
     .filter(w => w.length > 0)
