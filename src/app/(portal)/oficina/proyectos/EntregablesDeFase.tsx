@@ -1,5 +1,6 @@
 'use client'
 
+import ReunionPopup from './ReunionPopup'
 import { useCallback, useEffect, useState } from 'react'
 import { Check, Circle, Loader2, ExternalLink, Sparkles, Download, FileText, Upload, Eye, X } from 'lucide-react'
 import type { TabKey } from '../../solutions/pilots/[id]/espacio'
@@ -16,6 +17,9 @@ const VISIBLES = ['md', 'txt', 'csv', 'html']
 const extDe = (nombre: string) => (nombre.split('.').pop() ?? '').toLowerCase()
 const ESTADO_ARCHIVO: Record<string, string> = { BORRADOR: 'Borrador por revisar', ACEPTADO: 'Aceptado como evidencia', RECHAZADO: 'Rechazado' }
 
+// El entregable de reunión guarda un enlace /meetings?m=<id>: de ahí se saca el id para abrirla sin salir del proyecto
+const idReunion = (ev: string | null | undefined) => { const m = (ev ?? '').match(/[?&]m=([^&]+)/); return m ? decodeURIComponent(m[1]) : null }
+
 export default function EntregablesDeFase({ proyectoId, fase, editable, onCambio, onAbrirArtefacto, onAbrirFicha, onAbrirLead, sesiones = [], solo, embebido = false }: {
   onAbrirLead?: () => void; sesiones?: SesionRes[]
   /** Solo este entregable (el de una actividad); con `embebido` va dentro de la actividad: sin título repetido y sin los botones de marcar, que son los de la actividad */
@@ -25,6 +29,7 @@ export default function EntregablesDeFase({ proyectoId, fase, editable, onCambio
   const [evid, setEvid] = useState<Record<string, string>>({})
   const [ocupado, setOcupado] = useState<string | null>(null)
   const [error, setError] = useState('')
+  const [reunionAbierta, setReunionAbierta] = useState<string | null>(null)
   const [vista, setVista] = useState<{ nombre: string; ext: string; texto: string; url: string } | null>(null)
   const lista: RequeridoFase[] = (fase.requeridos ?? []).filter(r => !solo || r.clave === solo)
   const [archivos, setArchivos] = useState<ArchivoEntregable[]>([])
@@ -78,6 +83,7 @@ export default function EntregablesDeFase({ proyectoId, fase, editable, onCambio
   return (
     <div className="space-y-2">
       {cerrada && lista.some(r => !r.ok) && <p className="text-[10px] text-[#7f8a9c]">Fase ya cerrada: lo que figura como pendiente no estaba registrado en el sistema (se cerró antes de exigir entregables o se hizo fuera de él).</p>}
+      {reunionAbierta && <ReunionPopup id={reunionAbierta} onCerrar={() => setReunionAbierta(null)} />}
       {lista.map(r => {
         // Cada entregable se abre donde se trabaja: la ficha, el lead o el artefacto
         const abrir = r.tipo.startsWith('ficha') ? onAbrirFicha : r.tipo === 'lead_registrado' ? onAbrirLead : r.artefacto && onAbrirArtefacto ? () => onAbrirArtefacto(r.artefacto as TabKey) : undefined
@@ -95,7 +101,7 @@ export default function EntregablesDeFase({ proyectoId, fase, editable, onCambio
               {(() => { const roles = (fase.sesiones ?? []).filter(x => !!r.artefacto && x.artefactos.includes(r.artefacto as string)); return !compacto && roles.length > 0 && !r.ok && !cerrada ? <p className="text-[10px] text-indigo-300/80 mt-0.5 leading-snug" title="Sesiones de la fase que trabajan sobre este artefacto">Se produce en la sesión: {roles.map(x => x.titulo).join(' · ')}</p> : null })()}
               {!compacto && !r.ok && !cerrada && r.ayuda && !/reunion/i.test(r.clave) && <p className="text-[10px] text-[#7f8a9c] mt-0.5 leading-snug">{r.ayuda}</p>}
               {(() => { const acts = (fase.actividades?.items ?? []).filter(a => a.entregable?.clave === r.clave); return acts.length > 0 && !cerrada && !compacto && !embebido ? <p className="text-[10px] text-indigo-300/80 mt-0.5 leading-snug" title="Actividades de la fase que contribuyen a este entregable">Se trabaja en: {acts.map(a => a.titulo).join(' · ')}</p> : null })()}
-              {r.manual && r.ok && r.evidencia && <p className="text-[10px] text-gray-300 mt-0.5 break-words">{/\/meetings\?m=/.test(r.evidencia) ? <a href={r.evidencia.replace(/^https?:\/\/[^/]+/, '')} className="text-indigo-300 underline">Abrir la reunión asignada</a> : <>Evidencia: {/^(https?:\/\/|\/api\/)/.test(r.evidencia) ? <a href={r.evidencia} target="_blank" rel="noreferrer" className="text-indigo-300 underline">{r.evidencia}</a> : r.evidencia}</>}</p>}
+              {r.manual && r.ok && r.evidencia && <p className="text-[10px] text-gray-300 mt-0.5 break-words">{/\/meetings\?m=/.test(r.evidencia) ? <button type="button" onClick={() => setReunionAbierta(idReunion(r.evidencia))} className="text-indigo-300 underline">Abrir la reunión asignada</button> : <>Evidencia: {/^(https?:\/\/|\/api\/)/.test(r.evidencia) ? <a href={r.evidencia} target="_blank" rel="noreferrer" className="text-indigo-300 underline">{r.evidencia}</a> : r.evidencia}</>}</p>}
             </div>
             {!compacto && r.tipo.startsWith('ficha') && onAbrirFicha && <button onClick={onAbrirFicha} className="flex items-center gap-1 text-[10px] text-indigo-300 hover:text-indigo-200 flex-shrink-0"><ExternalLink size={10} /> Abrir ficha</button>}
             {!compacto && r.artefacto && onAbrirArtefacto && <button onClick={() => onAbrirArtefacto(r.artefacto as TabKey)} className="flex items-center gap-1 text-[10px] text-indigo-300 hover:text-indigo-200 flex-shrink-0"><ExternalLink size={10} /> Abrir</button>}
