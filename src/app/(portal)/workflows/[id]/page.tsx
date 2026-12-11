@@ -94,7 +94,7 @@ export default function ProcessDetailPage() {
   useEffect(() => {
     const list = loadProcesos();
     const found = list.find(p => p.id === id);
-    if (!found) { router.push('/workflows'); return; }
+    if (!found) { router.push('/oficina?view=workflows'); return; }
     setProceso(found);
     setCanvasActive(found.hasWorkflow);
     try {
@@ -254,7 +254,7 @@ export default function ProcessDetailPage() {
 
       {/* ── TOP BAR ── */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '12px', padding: '10px 20px', borderBottom: '1px solid rgba(255,255,255,0.07)', background: 'rgba(8,8,26,0.98)', flexShrink: 0 }}>
-        <button onClick={() => router.push('/workflows')} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '7px', padding: '5px 10px', color: '#64748b', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}>
+        <button onClick={() => router.push('/oficina?view=workflows')} style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '7px', padding: '5px 10px', color: '#64748b', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}>
           ← Procesos
         </button>
         <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: ar.color, boxShadow: `0 0 6px ${ar.color}`, flexShrink: 0 }} />
