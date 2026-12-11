@@ -476,10 +476,6 @@ export default function ChatSesion({ proyectoId, sesion, yo, onCambio, onAbrirSe
                         <button onClick={() => alternar(m.id)} className="flex items-center gap-0.5 hover:text-gray-300">
                           {abiertos.has(m.id) ? <ChevronDown size={10} /> : <ChevronRight size={10} />} Fuentes usadas ({fuentes.length})
                         </button>)}
-                      {[...(m.metadata?.herramientas ?? []), ...(m.metadata?.progreso ?? [])].filter(h => h.nombre === 'proponer_documento').map(h => /"entregable"s*:s*"([^"]+)"/.exec(h.args ?? '')?.[1]).filter((c, i, l): c is string => !!c && l.indexOf(c) === i).map(c => {
-                        const t = actividades?.find(a => a.entregable?.clave === c)?.entregable?.titulo ?? c
-                        return <button key={c} onClick={() => sesion.faseClave && window.dispatchEvent(new CustomEvent('abrir-documento', { detail: { proyectoId, fase: sesion.faseClave, clave: c, titulo: t } }))} className="flex items-center gap-1 px-2 py-0.5 rounded-md" style={{ background: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.4)', color: '#fed7aa', fontWeight: 600 }}>Ver la propuesta: {t}</button>
-                      })}
                       <button onClick={() => void navigator.clipboard?.writeText(m.contenido)} title="Copiar" className="hover:text-gray-300"><Copy size={10} /></button>
                       {!cerrada && !esBitacora && <button onClick={() => void bifurcar(m)} title="Bifurcar la conversación desde aquí" className="hover:text-gray-300 flex items-center gap-0.5"><GitBranch size={10} /> Bifurcar</button>}
                       {esUlt && !cerrada && !esBitacora && <button onClick={() => void reintentar(m)} title="Regenerar respuesta" className="hover:text-gray-300 flex items-center gap-0.5"><RotateCcw size={10} /> Regenerar</button>}
