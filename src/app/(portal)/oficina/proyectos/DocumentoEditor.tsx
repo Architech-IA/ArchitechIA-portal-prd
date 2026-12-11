@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePageTitleOverride } from '@/lib/pageTitleContext'
-import { Send, X, Save, History, Sparkles, Download, Loader2, Check, RotateCcw, ExternalLink, Printer, Settings, RefreshCw } from 'lucide-react'
+import { Send, X, Save, History, Sparkles, Download, Loader2, Check, RotateCcw, ExternalLink, Printer, Settings, RefreshCw, ArrowLeft } from 'lucide-react'
 import ConfigPlantilla, { TIPOS_PLANTILLA } from './ConfigPlantilla'
 import PanelRico, { aHtml, imprimir } from './PanelRico'
 import { RichToolbar } from '../../solutions/pilots/[id]/EditorRico'
@@ -73,6 +73,9 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
   const { setBack } = usePageTitleOverride()
   const cerrarRef = useRef(cerrar)
   cerrarRef.current = cerrar
+  // En la app de escritorio no hay barra superior en el editor: la flecha de volver va junto al título
+  const [escritorioApp, setEscritorioApp] = useState(false)
+  useEffect(() => { setEscritorioApp(!!(window as unknown as { architechiaDesktop?: unknown }).architechiaDesktop) }, [])
   const [pedirIa, setPedirIa] = useState(0) // orden de abrir el Agente Documentador (la atiende PanelRico)
   useEffect(() => {
     if (!pagina) return
@@ -131,6 +134,7 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
     <div className={pagina ? 'flex-1 min-h-0 flex flex-col' : 'fixed inset-0 z-50 flex items-center justify-center p-4'} style={pagina ? undefined : { background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(20px)' }}>
       <div className={pagina ? 'w-full flex-1 min-h-0 flex flex-col overflow-hidden' : 'w-full max-w-6xl h-full max-h-[92vh] flex flex-col overflow-hidden'} style={pagina ? { background: 'rgba(15,23,42,0.85)' } : { background: 'rgba(15,23,42,0.85)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 24, boxShadow: '0 8px 64px rgba(0,0,0,0.6)' }}>
         <div className="flex flex-wrap items-center gap-2 px-5 py-3 flex-shrink-0" style={{ background: 'linear-gradient(135deg,rgba(249,115,22,0.12),rgba(234,88,12,0.06),rgba(255,255,255,0.03))', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+          {pagina && escritorioApp && <button onClick={() => cerrar()} title="Volver al proyecto" aria-label="Volver al proyecto" className="flex items-center justify-center w-7 h-7 rounded-lg flex-shrink-0 text-[#9ca3af] hover:text-white transition-colors" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}><ArrowLeft size={14} /></button>}
           <h2 className="text-[15px] font-bold text-gray-100 truncate min-w-0">{titulo}</h2>
           {verConfig && doc && <ConfigPlantilla plantilla={doc.plantilla !== false} tipo={doc.tipoPlantilla ?? 'documento'} onCerrar={() => setVerConfig(false)} guardar={async (p, t) => { if (!doc.existe) throw new Error('Guarda el documento una vez antes de configurar su plantilla'); const d = await put<Doc>(`${base}/config`, { plantilla: p, tipo: t }); setDoc(prev => prev ? { ...prev, plantilla: d.plantilla, tipoPlantilla: d.tipoPlantilla } : prev) }} />}
           {sucio && <span className="text-[10px] text-amber-300 flex-shrink-0">Cambios sin guardar</span>}

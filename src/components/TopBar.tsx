@@ -125,7 +125,8 @@ export default function TopBar({
 
   // App de escritorio: la campana de la barra de la app abre este panel, y le pasamos el contador y el título.
   // En escritorio la barra solo se muestra si la página trae acciones propias o el botón de volver.
-  const conBarra = !escritorio || !!pageActions || !!(title && onBack);
+  // En el editor de documentos (onBack) la app no muestra barra: el editor trae su propia flecha de volver.
+  const conBarra = !escritorio || !!pageActions;
   useEffect(() => {
     if (!escritorio) return;
     const alternar = () => setShowNotifs(v => !v);
