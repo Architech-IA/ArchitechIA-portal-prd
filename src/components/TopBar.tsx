@@ -1,5 +1,6 @@
 'use client';
 import { usePageActions } from '@/lib/pageActionsContext';
+import { createPortal } from 'react-dom';
 import { usePageTitleOverride } from '@/lib/pageTitleContext';
 
 import { useState, useEffect, useRef } from 'react';
@@ -140,7 +141,7 @@ export default function TopBar({
 
   useEffect(() => {
     const handler = (e: MouseEvent) => {
-      if (notifRef.current && !notifRef.current.contains(e.target as Node)) setShowNotifs(false);
+      if (notifRef.current && !notifRef.current.contains(e.target as Node) && !(e.target as Element)?.closest?.('[data-panel-notificaciones]')) setShowNotifs(false);
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
@@ -294,18 +295,21 @@ export default function TopBar({
           {unread > 0 && (
             <span
               className="absolute -top-0.5 -right-0.5 min-w-[14px] h-3.5 text-white font-bold rounded-full flex items-center justify-center px-1"
-              style={{ background: 'linear-gradient(135deg, #6366f1, #8b5cf6)', fontSize: '10px' }}
+              style={{ background: 'linear-gradient(135deg, #f97316, #ea580c)', fontSize: '10px' }}
             >
               {unread}
             </span>
           )}
         </button>}
 
-        {showNotifs && (
+        {showNotifs && typeof document !== 'undefined' && createPortal(
           <div
-            className={escritorio ? 'fixed right-3 top-2 w-80 overflow-hidden z-50 animate-fade-in' : 'absolute right-0 top-full mt-1.5 w-80 overflow-hidden z-50 animate-fade-in'}
+            data-panel-notificaciones
+            className="fixed right-3 w-80 overflow-hidden animate-fade-in"
             style={{
-              background: 'rgba(9,9,24,0.97)',
+              top: escritorio ? '8px' : '58px',
+              zIndex: 9999,
+              background: '#0b0b1a',
               border: '1px solid rgba(255,255,255,0.09)',
               borderRadius: '14px',
               boxShadow: '0 24px 64px rgba(0,0,0,0.65)',
@@ -368,7 +372,8 @@ export default function TopBar({
                 );
               })}
             </div>
-          </div>
+          </div>,
+          document.body
         )}
       </div>
 
