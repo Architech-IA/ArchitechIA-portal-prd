@@ -52,6 +52,8 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
         // «Investigar la empresa» es la consulta de la IA que completa la ficha del cliente
         const investigar = a.clave === 'ficha_cliente' && a.tipo === 'AGENTE' && !!onInvestigar && a.status !== 'DONE'
         const hecha = a.status === 'DONE'
+        // «Hecha» sin que conste ninguna reunión: se puede elegir una (la actividad no se vuelve a cerrar)
+        const reunionSinRegistrar = hecha && !!a.entregable && !a.entregable.ok && /reunion/i.test(a.entregable.clave ?? '')
         const abierta = a.creada && !hecha && a.status !== 'CANCELLED'
         const sesion = sesiones.find(s => s.faseClave === fase.clave && s.actividadClave === a.clave && s.estado === 'ACTIVA')
         const ocup = ocupada === a.clave
@@ -89,7 +91,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
                   ? <button onClick={() => onAbrirSesion?.(sesion.id)} className="flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg text-indigo-200" style={{ background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)' }}><MessageSquare size={11} /> Abrir la sesión</button>
                   : <button disabled={ocup} onClick={() => void iniciar(a)} title="Abre una sesión de IA que trabaja esta actividad; al cerrarla, la actividad queda hecha" className="flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg text-white disabled:opacity-50" style={{ background: 'rgba(99,102,241,0.85)' }}>
                     {ocup ? <Loader2 size={11} className="animate-spin" /> : <Play size={11} />} Iniciar con IA</button>)}
-                {abierta && editable && /reunion/i.test(a.entregable?.clave ?? '') && (
+                {(abierta || reunionSinRegistrar) && editable && /reunion/i.test(a.entregable?.clave ?? '') && (
                   <button disabled={ocup} onClick={() => setReunionDe(a)} title="Asigna una reunión del calendario (también pasada) o crea una nueva" className="flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg disabled:opacity-50" style={{ background: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.4)', color: '#fed7aa', fontWeight: 600 }}>
                     <CalendarDays size={11} /> Asignar o crear reunión</button>)}
                 {abierta && cerrando !== a.clave && (
@@ -112,7 +114,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
           </div>)
       })}
       {error && <p className="text-[11px] text-red-300">{error}</p>}
-      {reunionDe && <AsignarReunion proyectoId={proyectoId} faseClave={fase.clave} tituloSugerido={`${(reunionDe.entregable?.titulo ?? 'Reunión').replace(/ agendada$/i, '')} · ${fase.nombre}`.slice(0, 120)} onCerrar={() => setReunionDe(null)} onListo={async t => { await enviar(reunionDe, 'completar', `Reunión: ${t}`) }} />}
+      {reunionDe && <AsignarReunion proyectoId={proyectoId} faseClave={fase.clave} tituloSugerido={`${(reunionDe.entregable?.titulo ?? 'Reunión').replace(/ agendada$/i, '')} · ${fase.nombre}`.slice(0, 120)} onCerrar={() => setReunionDe(null)} onListo={async t => { if (reunionDe.status === 'DONE') { setReunionDe(null); onCambio?.() } else await enviar(reunionDe, 'completar', `Reunión: ${t}`) }} />}
     </div>
   )
 }
