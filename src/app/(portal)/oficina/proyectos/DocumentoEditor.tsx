@@ -44,7 +44,7 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
   }
 
   const cargar = useCallback(async () => {
-    try { const d0 = await api<Doc>(base); const d = !d0.existe && d0.estructura && !d0.propuesta ? { ...d0, contenido: d0.estructura } : d0; setDoc(d); setTexto(d.contenido); setVerProp(!!d.propuesta && !d.contenido.trim()); setError('') } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo abrir el documento') }
+    try { const d0 = await api<Doc>(base); const d = !d0.contenido.trim() && d0.estructura && !d0.propuesta ? { ...d0, contenido: d0.estructura } : d0; setDoc(d); setTexto(d.contenido); setVerProp(!!d.propuesta && !d.contenido.trim()); setError('') } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo abrir el documento') }
   }, [base])
   useEffect(() => { void cargar() }, [cargar])
 
