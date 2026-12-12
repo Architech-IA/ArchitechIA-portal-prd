@@ -153,7 +153,7 @@ export default function PanelIADoc({ proyectoId, fase, clave, alcance, obtener, 
 
   const ultimo = hist[hist.length - 1]
   const esperaRespuesta = !!modo && !resultado && !cargando && (modo !== 'generar' ? true : ultimo?.role === 'assistant')
-  const opcion = 'w-full text-left rounded-xl border border-gray-200 hover:border-cyan-400 hover:bg-cyan-50/50 p-3 transition-colors disabled:opacity-50'
+  const opcion = 'w-full text-left rounded-xl border border-gray-200 hover:border-[#FF7A2F] hover:bg-[#FFF3EA]/60 p-3 transition-colors disabled:opacity-50'
 
   return createPortal(
     <>
@@ -161,7 +161,7 @@ export default function PanelIADoc({ proyectoId, fase, clave, alcance, obtener, 
       <div className="fixed top-0 right-0 h-full w-full sm:w-[440px] bg-white shadow-2xl z-50 flex flex-col print:hidden" role="dialog" aria-label="Agente Documentador">
         <div className="flex items-start gap-2 px-5 pt-4 pb-3 border-b border-gray-100 flex-shrink-0">
           <div className="flex-1 min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-cyan-600">Agente Documentador · {alcance.tipo === 'seccion' ? `Sección${alcance.n ? ' ' + alcance.n : ''}` : 'Documento'}</p>
+            <p className="text-[11px] font-bold uppercase tracking-wide text-[#FF7A2F]">Agente Documentador · {alcance.tipo === 'seccion' ? `Sección${alcance.n ? ' ' + alcance.n : ''}` : 'Documento'}</p>
             <h3 className="text-base font-bold text-[#111827] truncate">{alcance.titulo}</h3>
           </div>
           <button type="button" onClick={onCerrar} title="Cerrar" aria-label="Cerrar panel" className="text-gray-400 hover:text-gray-700 p-1"><X size={18} /></button>
@@ -172,19 +172,19 @@ export default function PanelIADoc({ proyectoId, fase, clave, alcance, obtener, 
             <>
               <p className="text-sm text-gray-500">Elige qué quieres que el Agente Documentador haga con {ambito}.</p>
               <button type="button" onClick={() => elegir('generar')} className={opcion}>
-                <span className="flex items-center gap-2 text-sm font-semibold"><Wand2 size={15} className="text-cyan-600" /> {alcance.tipo === 'seccion' ? 'Generar sección' : 'Generar documento'}</span>
+                <span className="flex items-center gap-2 text-sm font-semibold"><Wand2 size={15} className="text-[#FF7A2F]" /> {alcance.tipo === 'seccion' ? 'Generar sección' : 'Generar documento'}</span>
                 <span className="block text-xs text-gray-500 mt-1">Te hace preguntas si hace falta información y genera el contenido final {de}.</span>
               </button>
               <button type="button" onClick={() => elegir('mejorar')} className={opcion}>
-                <span className="flex items-center gap-2 text-sm font-semibold"><PenLine size={15} className="text-cyan-600" /> {alcance.tipo === 'seccion' ? 'Mejorar sección' : 'Mejorar documento'}</span>
+                <span className="flex items-center gap-2 text-sm font-semibold"><PenLine size={15} className="text-[#FF7A2F]" /> {alcance.tipo === 'seccion' ? 'Mejorar sección' : 'Mejorar documento'}</span>
                 <span className="block text-xs text-gray-500 mt-1">Dile al Agente Documentador qué está mal, qué no se entiende o qué se puede omitir, y ajusta el texto {de}.</span>
               </button>
               <button type="button" onClick={() => elegir('regenerar')} className={opcion}>
-                <span className="flex items-center gap-2 text-sm font-semibold"><RefreshCw size={15} className="text-cyan-600" /> {alcance.tipo === 'seccion' ? 'Regenerar sección' : 'Regenerar documento'}</span>
+                <span className="flex items-center gap-2 text-sm font-semibold"><RefreshCw size={15} className="text-[#FF7A2F]" /> {alcance.tipo === 'seccion' ? 'Regenerar sección' : 'Regenerar documento'}</span>
                 <span className="block text-xs text-gray-500 mt-1">Lo reescribe de una vez, sin preguntas, con la información más reciente del proyecto. Tú decides si lo aplicas.</span>
               </button>
               <button type="button" onClick={() => elegir('preguntar')} className={opcion}>
-                <span className="flex items-center gap-2 text-sm font-semibold"><MessageCircle size={15} className="text-cyan-600" /> {alcance.tipo === 'seccion' ? 'Preguntar sobre la sección' : 'Preguntar sobre el documento'}</span>
+                <span className="flex items-center gap-2 text-sm font-semibold"><MessageCircle size={15} className="text-[#FF7A2F]" /> {alcance.tipo === 'seccion' ? 'Preguntar sobre la sección' : 'Preguntar sobre el documento'}</span>
                 <span className="block text-xs text-gray-500 mt-1">Resuelve una duda con lo que consta en el documento y en el proyecto. No cambia nada.</span>
               </button>
               <p className="text-[11px] text-gray-400">El Agente Documentador no guarda nada: el resultado lo revisas y lo aplicas a la hoja, y luego decides si guardas.</p>
@@ -207,15 +207,15 @@ export default function PanelIADoc({ proyectoId, fase, clave, alcance, obtener, 
 
           {hist.map((m, i) => (
             <div key={i} className={m.role === 'user' ? 'flex justify-end' : ''}>
-              <div className={m.role === 'user' ? 'max-w-[85%] rounded-2xl rounded-br-sm bg-cyan-600 text-white text-sm px-3 py-2' : 'max-w-full rounded-2xl rounded-bl-sm bg-gray-100 text-sm px-3 py-2 whitespace-pre-wrap'}>
+              <div className={m.role === 'user' ? 'max-w-[85%] rounded-2xl rounded-br-sm bg-[#FF7A2F] text-white text-sm px-3 py-2' : 'max-w-full rounded-2xl rounded-bl-sm bg-gray-100 text-sm px-3 py-2 whitespace-pre-wrap'}>
                 {m.doc ? 'Propuse un texto (lo viste arriba). ¿Qué más cambiamos?' : m.content}
               </div>
               {modo === 'preguntar' && m.role === 'assistant' && i === hist.length - 1 && !cargando && (
-                <button type="button" onClick={ajustarConEsto} className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-cyan-300 text-cyan-700 text-xs font-semibold hover:bg-cyan-50"><PenLine size={13} /> Ajustar {ambito} con esto</button>)}
+                <button type="button" onClick={ajustarConEsto} className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#FFB27F] text-[#C2531A] text-xs font-semibold hover:bg-[#FFF3EA]"><PenLine size={13} /> Ajustar {ambito} con esto</button>)}
               {m.role === 'assistant' && i === hist.length - 1 && m.propuestas && m.propuestas.length > 0 && !cargando && !resultado && (
                 <div className="mt-2 space-y-1.5">
                   <p className="text-[11px] text-gray-500">Elige una propuesta para aplicarla {de}:</p>
-                  {m.propuestas.map((p, k) => <button key={k} type="button" onClick={() => aplicarPropuesta(p)} className={opcion + ' text-sm'}><span className="font-semibold text-cyan-700">{k + 1}.</span> {p}</button>)}
+                  {m.propuestas.map((p, k) => <button key={k} type="button" onClick={() => aplicarPropuesta(p)} className={opcion + ' text-sm'}><span className="font-semibold text-[#C2531A]">{k + 1}.</span> {p}</button>)}
                 </div>)}
               {m.role === 'assistant' && i === hist.length - 1 && m.opciones && m.opciones.length > 0 && !cargando && !resultado && (
                 <div className="mt-2 space-y-1.5">
@@ -230,15 +230,15 @@ export default function PanelIADoc({ proyectoId, fase, clave, alcance, obtener, 
             <div className="space-y-2">
               <p className="text-xs font-semibold text-gray-500">Así quedaría {ambito}:</p>
               <div className="flex gap-1.5 text-xs">
-                <button type="button" onClick={() => setVista('cambios')} className={'px-2.5 py-1 rounded-md border ' + (vista === 'cambios' ? 'border-cyan-400 bg-cyan-50 text-cyan-700 font-semibold' : 'border-gray-200 text-gray-500')}>Ver cambios</button>
-                <button type="button" onClick={() => setVista('texto')} className={'px-2.5 py-1 rounded-md border ' + (vista === 'texto' ? 'border-cyan-400 bg-cyan-50 text-cyan-700 font-semibold' : 'border-gray-200 text-gray-500')}>Ver texto completo</button>
+                <button type="button" onClick={() => setVista('cambios')} className={'px-2.5 py-1 rounded-md border ' + (vista === 'cambios' ? 'border-[#FF7A2F] bg-[#FFF3EA] text-[#C2531A] font-semibold' : 'border-gray-200 text-gray-500')}>Ver cambios</button>
+                <button type="button" onClick={() => setVista('texto')} className={'px-2.5 py-1 rounded-md border ' + (vista === 'texto' ? 'border-[#FF7A2F] bg-[#FFF3EA] text-[#C2531A] font-semibold' : 'border-gray-200 text-gray-500')}>Ver texto completo</button>
               </div>
               {vista === 'cambios'
                 ? <VistaCambios base={base} nuevo={aHtml(resultado.valor)} />
                 : <div className="rounded-xl border border-gray-200 p-3 text-sm max-h-[45vh] overflow-y-auto doc-rico text-gray-700" dangerouslySetInnerHTML={{ __html: aHtml(resultado.valor) }} />}
               {resultado.cambios && <p className="text-xs text-gray-500"><span className="font-semibold">Qué cambió:</span> {resultado.cambios}</p>}
               <div className="flex flex-wrap gap-2 pt-1">
-                <button type="button" onClick={() => onAplicar(resultado.valor)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold"><Check size={13} /> Aplicar a la hoja</button>
+                <button type="button" onClick={() => onAplicar(resultado.valor)} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FF7A2F] hover:bg-[#FFF3EA]0 text-white text-xs font-semibold"><Check size={13} /> Aplicar a la hoja</button>
                 <button type="button" onClick={otroCambio} className="px-3 py-1.5 rounded-lg border border-gray-300 text-gray-700 text-xs font-medium hover:bg-gray-50">Pedir otro cambio</button>
                 <button type="button" onClick={() => { setResultado(null); setModo(null); setHist([]) }} className="px-3 py-1.5 rounded-lg text-gray-500 text-xs hover:bg-gray-50">Descartar</button>
               </div>
@@ -250,9 +250,9 @@ export default function PanelIADoc({ proyectoId, fase, clave, alcance, obtener, 
           <div className="border-t border-gray-100 p-3 flex-shrink-0">
             <form onSubmit={e => { e.preventDefault(); enviar(entrada) }} className="flex items-center gap-2">
               <input value={entrada} onChange={e => setEntrada(e.target.value)} disabled={!esperaRespuesta && !resultado} placeholder={resultado ? 'O pide un ajuste y el Agente Documentador lo rehace…' : modo === 'mejorar' ? 'Qué quieres cambiar…' : modo === 'preguntar' ? 'Escribe tu pregunta…' : 'Escribe tu respuesta…'}
-                className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:border-cyan-500 disabled:bg-gray-50" />
+                className="flex-1 rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-800 placeholder-gray-400 focus:outline-none focus:border-[#FFF3EA]0 disabled:bg-gray-50" />
               <Microfono claro onTexto={x => setEntrada(v => (v.trim() ? v.trim() + ' ' : '') + x)} onError={setError} />
-              <button type="submit" disabled={!entrada.trim() || cargando} className="w-9 h-9 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:opacity-40 text-white flex items-center justify-center" aria-label="Enviar"><Send size={14} /></button>
+              <button type="submit" disabled={!entrada.trim() || cargando} className="w-9 h-9 rounded-lg bg-[#FF7A2F] hover:bg-[#FFF3EA]0 disabled:opacity-40 text-white flex items-center justify-center" aria-label="Enviar"><Send size={14} /></button>
             </form>
           </div>)}
       </div>
