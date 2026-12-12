@@ -240,33 +240,6 @@ export default function VistaFase({ onIniciarActividad, onNuevaGeneral, creandoG
 
       <div className="grid grid-cols-1 gap-4 items-start">
         <div className="space-y-4">
-          {fase.recursos.some(r => r.tipo !== 'LEAD_HUB' && r.tipo !== 'BACKLOG') && <Seccion titulo="Dónde está lo de esta fase">
-            <div className="space-y-1.5">
-              {fase.recursos.filter(r => r.tipo !== 'LEAD_HUB' && r.tipo !== 'BACKLOG').map(r => {
-                const Icono = ICONO[r.tipo] ?? Folder
-                const n = NIVEL[r.nivel] ?? NIVEL.vacio
-                const cuerpo = (
-                  <>
-                    <Icono size={14} className="text-indigo-300 mt-0.5 flex-shrink-0" />
-                    <div className="min-w-0 flex-1 text-left">
-                      <p className="text-[12px] text-gray-200 leading-snug">{r.etiqueta}</p>
-                      <p className="text-[10px] text-[#7f8a9c] mt-0.5">{r.descripcion}</p>
-                    </div>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full flex-shrink-0 max-w-[45%] text-right" style={{ background: n.fondo, color: n.color }}>{r.estado}</span>
-                    {(r.href || r.panel) && <ExternalLink size={12} className="text-[#7f8a9c] mt-1 flex-shrink-0" />}
-                  </>)
-                const cls = 'flex items-start gap-2 rounded-lg px-3 py-2 w-full transition-colors'
-                const st = { background: 'rgba(255,255,255,0.04)' }
-                const art = r.href ? artefactoDe(r.href) : null
-                if (art && onAbrirArtefacto) return <button key={r.etiqueta} onClick={() => onAbrirArtefacto(art)} className={`${cls} hover:bg-white/[0.07]`} style={st}>{cuerpo}</button>
-                if (r.href) return externo(r.href)
-                  ? <a key={r.etiqueta} href={r.href} target="_blank" rel="noreferrer" className={`${cls} hover:bg-white/[0.07]`} style={st}>{cuerpo}</a>
-                  : <Link key={r.etiqueta} href={r.href} className={`${cls} hover:bg-white/[0.07]`} style={st}>{cuerpo}</Link>
-                if (r.panel) return <button key={r.etiqueta} onClick={() => abrir(r)} className={`${cls} hover:bg-white/[0.07]`} style={st}>{cuerpo}</button>
-                return <div key={r.etiqueta} className={cls} style={st}>{cuerpo}</div>
-              })}
-            </div>
-          </Seccion>}
           {(data.historial ?? []).some(h => h.fase === fase.clave) && (
             <Seccion titulo="Historial de esta fase">
               <div className="space-y-1">
