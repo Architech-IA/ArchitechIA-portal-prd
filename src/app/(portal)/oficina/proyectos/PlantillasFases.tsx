@@ -307,6 +307,20 @@ export default function PlantillasFases({ onCerrar, onCambio, inicial }: { onCer
                             {r.verifica.tipo === 'documento_fase' && !r.plantillaDoc && (
                               <div><span className={etiqueta}>Estructura propia (opcional)</span>
                                 <textarea value={r.estructura ?? ''} disabled={dis} onChange={e => cambiarReq(i, { estructura: e.target.value })} rows={8} placeholder="Markdown con los títulos y las tablas que debe tener. La IA lo sigue al redactar y el documento nuevo arranca con él." className={`${campo} font-mono !text-[11px]`} /></div>)}
+                            {r.verifica.tipo === 'documento' && r.verifica.clave === 'prd' && (
+                              <details className="rounded-md px-2.5 py-2 text-[11px] text-[#9aa5b8]" style={{ background: 'rgba(255,255,255,0.04)' }}>
+                                <summary className="cursor-pointer text-[#FF7A2F]">Estructura fija del PRD (solo lectura)</summary>
+                                <div className="mt-2 space-y-1.5 leading-relaxed">
+                                  <p>La IA redacta el PRD con estas secciones; no se edita desde aquí:</p>
+                                  <p><b className="text-gray-300">Texto:</b> resumen ejecutivo · problema · objetivo general.</p>
+                                  <p><b className="text-gray-300">Listas:</b> objetivos específicos · dentro de alcance · fuera de alcance · riesgos · dependencias · supuestos · preguntas abiertas.</p>
+                                  <p><b className="text-gray-300">Personas:</b> rol + necesidad.</p>
+                                  <p><b className="text-gray-300">Requisitos:</b> tipo (historia o caso de uso) · texto · criterio de aceptación · prioridad (MUST, SHOULD, COULD, WONT). Se generan aparte del resto.</p>
+                                  <p><b className="text-gray-300">No funcionales:</b> categoría (performance, seguridad, compatibilidad, escalabilidad, otro) + texto.</p>
+                                  <p><b className="text-gray-300">Métricas:</b> nombre · meta · cómo se mide.</p>
+                                  <p>Este entregable solo exige {r.verifica.aprobado ? 'que el PRD esté aprobado' : 'al menos ' + (r.verifica.min_requisitos ?? 1) + ' requisito(s) en el PRD'}.</p>
+                                </div>
+                              </details>)}
                             <p className="text-[11px] text-[#7f8a9c]">Se genera a partir de la actividad · Formato: {FORMATO[r.formato] ?? r.formato} · Se comprueba: {VERIF[r.verifica.tipo] ?? r.verifica.tipo}{r.verifica.tipo === 'manual' ? ' (con enlace como evidencia)' : ''}</p>
                             </div>
                           </div>)
