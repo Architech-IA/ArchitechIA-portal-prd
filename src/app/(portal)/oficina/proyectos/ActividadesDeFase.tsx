@@ -86,7 +86,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
           const opcion = 'flex items-center gap-1.5 text-[11px] px-3 py-1.5 w-full text-gray-200 hover:bg-white/10 disabled:opacity-50'
           return (
             <div key={a.clave} title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className="rounded-lg px-3 bg-white/[0.04] hover:bg-white/[0.07] transition-colors">
-              <div className="flex items-center gap-2 h-[60px]">
+              <div className="flex items-center gap-2 h-[70px]">
                 <CircleDashed size={15} aria-label="Pendiente" className="text-[#7f8a9c] flex-shrink-0" />
                 <p title={a.titulo} className="flex-1 min-w-0 text-[12px] text-gray-200 leading-snug line-clamp-3">{a.titulo}</p>
                 {aviso && <span className="text-[10px] px-1.5 py-0.5 rounded-full flex-shrink-0" style={a.status === 'FAILED' ? { background: 'rgba(239,68,68,0.15)', color: '#fca5a5' } : { background: 'rgba(255,255,255,0.07)', color: '#9ca3af' }}>{aviso}</span>}
@@ -127,7 +127,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
           }
           const accionDoc = editable && fase.estado !== 'CERRADA' && fase.estado !== 'HECHA' ? 'Abrir y editar el documento' : 'Ver el documento'
           return (
-            <div key={a.clave} title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className="flex items-center gap-2 h-[60px] rounded-lg px-3 bg-white/[0.04] hover:bg-white/[0.07] transition-colors">
+            <div key={a.clave} title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className="flex items-center gap-2 h-[70px] rounded-lg px-3 bg-white/[0.04] hover:bg-white/[0.07] transition-colors">
               <CheckCircle2 size={15} aria-label="Hecha" className="text-emerald-400 flex-shrink-0" />
               <p title={a.titulo} className="flex-1 min-w-0 text-[12px] text-gray-200 leading-snug line-clamp-3">{a.titulo}</p>
               {doc ? (
@@ -153,7 +153,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
         }
         return (
           <div key={a.clave} className={`rounded-lg px-3 ${expandida === a.clave ? 'pb-2' : ''} bg-white/[0.04] hover:bg-white/[0.07] transition-colors`}>
-            <div title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className="flex items-center gap-2 h-[60px] cursor-pointer" tabIndex={0} aria-expanded={expandida === a.clave}
+            <div title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className="flex items-center gap-2 h-[70px] cursor-pointer" tabIndex={0} aria-expanded={expandida === a.clave}
               onClick={() => setExpandida(x => (x === a.clave ? null : a.clave))} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExpandida(x => (x === a.clave ? null : a.clave)) } }}>
               {a.tipo === 'AGENTE' ? <Bot size={14} className="text-indigo-300 flex-shrink-0" /> : <User size={14} className="text-amber-300 flex-shrink-0" />}
               <div className="min-w-0 flex-1">
