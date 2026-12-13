@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Bot, User, Sparkles, Play, MessageSquare, Check, Loader2, Undo2, CalendarDays } from 'lucide-react'
+import { Bot, User, Sparkles, Play, MessageSquare, Check, Loader2, Undo2, CalendarDays, CheckCircle2, FileText, MoreVertical } from 'lucide-react'
 import AsignarReunion from './AsignarReunion'
 import EntregablesDeFase from './EntregablesDeFase'
 import { post, type FaseVista, type FaseActividadVista, type SesionRes } from './api'
@@ -29,6 +29,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
   const [evidencia, setEvidencia] = useState('')
   const [ocupada, setOcupada] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [menu, setMenu] = useState<string | null>(null)
   const [reunionDe, setReunionDe] = useState<FaseActividadVista | null>(null)
 
   const items = fase.actividades.items
@@ -58,6 +59,27 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
         const sesion = sesiones.find(s => s.faseClave === fase.clave && s.actividadClave === a.clave && s.estado === 'ACTIVA')
         const ocup = ocupada === a.clave
         const porAceptar = a.status === 'IN_PROGRESS' && !!a.destino && sesiones.some(s => s.faseClave === fase.clave && s.actividadClave === a.clave && s.estado === 'CERRADA') && !sesion
+        // Una actividad hecha con documento cabe en una línea: abrirlo y, en el menú, reabrirla
+        const doc = hecha && a.entregable ? fase.requeridos?.find(r => r.clave === a.entregable?.clave && r.tipo === 'documento_fase') : undefined
+        if (doc) {
+          const accionDoc = editable && fase.estado !== 'CERRADA' && fase.estado !== 'HECHA' ? 'Abrir y editar el documento' : 'Ver el documento'
+          return (
+            <div key={a.clave} title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className="flex items-center gap-2 rounded-lg px-3 py-2 bg-white/[0.04] hover:bg-white/[0.07] transition-colors">
+              <CheckCircle2 size={15} aria-label="Hecha" className="text-emerald-400 flex-shrink-0" />
+              <p className="flex-1 min-w-0 text-[12px] text-gray-200 leading-snug">{a.titulo}</p>
+              <button onClick={() => window.dispatchEvent(new CustomEvent('abrir-documento', { detail: { proyectoId, fase: fase.clave, clave: doc.clave, titulo: doc.titulo } }))} title={accionDoc} aria-label={accionDoc}
+                className="flex items-center justify-center w-7 h-7 rounded-lg flex-shrink-0 hover:bg-orange-500/15" style={{ color: '#FF7A2F' }}><FileText size={15} /></button>
+              {a.creada && (
+                <div className="relative flex-shrink-0" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setMenu(null) }} onKeyDown={e => { if (e.key === 'Escape') setMenu(null) }}>
+                  <button onClick={e => { e.currentTarget.focus(); setMenu(x => (x === a.clave ? null : a.clave)) }} title="Más opciones" aria-label="Más opciones" aria-expanded={menu === a.clave}
+                    className="flex items-center justify-center w-6 h-7 rounded-lg text-[#7f8a9c] hover:text-gray-200 hover:bg-white/10"><MoreVertical size={14} /></button>
+                  {menu === a.clave && (
+                    <div className="absolute right-0 top-full mt-1 z-20 rounded-lg py-1 whitespace-nowrap" style={{ background: '#1b2130', border: '1px solid rgba(255,255,255,0.12)' }}>
+                      <button disabled={ocup} onClick={() => { setMenu(null); void enviar(a, 'reabrir') }} className="flex items-center gap-1.5 text-[11px] px-3 py-1.5 w-full text-gray-200 hover:bg-white/10 disabled:opacity-50"><Undo2 size={11} /> Reabrir</button>
+                    </div>)}
+                </div>)}
+            </div>)
+        }
         return (
           <div key={a.clave} className="rounded-lg px-3 py-2 bg-white/[0.04] hover:bg-white/[0.07] transition-colors">
             <div className="flex items-start gap-2 cursor-pointer" tabIndex={0} aria-expanded={expandida === a.clave}
