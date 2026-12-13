@@ -35,9 +35,9 @@ const ACCION_HISTORIAL: Record<string, string> = {
 }
 function Seccion({ titulo, derecha, children, llenar }: { titulo: string; derecha?: React.ReactNode; children: React.ReactNode; llenar?: boolean }) {
   return (
-    <section className={`rounded-xl ${llenar ? 'h-full flex flex-col' : ''}`} style={{ background: 'rgba(255,255,255,0.025)', border: '1px solid rgba(255,255,255,0.06)' }}>
+    <section className={`rounded-xl ${llenar ? 'flex-1 flex flex-col overflow-hidden min-h-[280px]' : ''}`} style={{ background: 'rgba(255,255,255,0.025)', border: '1px solid rgba(255,255,255,0.06)' }}>
       <header className="flex items-center gap-2 px-4 py-2.5 border-b border-white/5" style={{ background: 'linear-gradient(90deg,rgba(249,115,22,0.05),transparent 60%)' }}><h3 className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#b4bccb]">{titulo}</h3><span className="flex-1" />{derecha}</header>
-      <div className={llenar ? 'p-3 flex-1 min-h-0 flex flex-col' : 'p-3'}>{children}</div>
+      <div className={llenar ? 'p-3 flex-1 min-h-0 overflow-y-auto' : 'p-3'}>{children}</div>
     </section>)
 }
 
@@ -171,7 +171,7 @@ export default function VistaFase({ onIniciarActividad, onNuevaGeneral, creandoG
                 </div>
               </div>)}
         </section>
-      <div className="space-y-4">
+      <div className="flex flex-col gap-4 lg:h-[620px] min-h-0 overflow-y-auto">
         {esResultado && (<Seccion titulo="Cierre de la venta">
           <div className="space-y-4">
             <div>
@@ -223,7 +223,7 @@ export default function VistaFase({ onIniciarActividad, onNuevaGeneral, creandoG
             </div>
           </div>
         </Seccion>)}
-        <Seccion titulo="Trabajo de la fase" derecha={botonConfig}>
+        <Seccion titulo="Trabajo de la fase" derecha={botonConfig} llenar>
           <div className="space-y-4">
             <div>
               <p className="text-[10px] uppercase tracking-wide text-[#7f8a9c] mb-1.5">Actividades · {(fase.requeridos ?? []).filter(r => r.ok).length} de {(fase.requeridos ?? []).length} entregables cumplidos</p>
