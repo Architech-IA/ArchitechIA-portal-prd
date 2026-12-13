@@ -58,7 +58,6 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
         const sesion = sesiones.find(s => s.faseClave === fase.clave && s.actividadClave === a.clave && s.estado === 'ACTIVA')
         const ocup = ocupada === a.clave
         const porAceptar = a.status === 'IN_PROGRESS' && !!a.destino && sesiones.some(s => s.faseClave === fase.clave && s.actividadClave === a.clave && s.estado === 'CERRADA') && !sesion
-        const destino = destinoTexto(a.destino)
         return (
           <div key={a.clave} className="rounded-lg px-3 py-2 bg-white/[0.04] hover:bg-white/[0.07] transition-colors">
             <div className="flex items-start gap-2 cursor-pointer" tabIndex={0} aria-expanded={expandida === a.clave}
@@ -74,9 +73,6 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
 
             {expandida === a.clave && (
               <div className="mt-2 pl-[22px] space-y-1.5" onClick={e => e.stopPropagation()}>
-                {abierta && destino && a.tipo === 'AGENTE' && (
-                  <p className="text-[10px] mt-1 text-[#9ca3af]">{porAceptar ? `Falta aceptar el resultado en ${destino}` : `El resultado se deja en ${destino} y una persona lo acepta`}</p>)}
-
                 {a.entregable && <EntregablesDeFase key={a.entregable.clave} proyectoId={proyectoId} fase={fase} editable={editable} solo={a.entregable.clave} embebido onCambio={() => onCambio?.()} onAbrirArtefacto={onAbrirArtefacto} onAbrirFicha={onAbrirFicha} onAbrirLead={onAbrirLead} sesiones={sesiones} />}
 
                 {investigar && (
