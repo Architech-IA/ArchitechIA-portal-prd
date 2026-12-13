@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePageTitleOverride } from '@/lib/pageTitleContext'
 import { Send, X, Save, History, Sparkles, Download, Loader2, Check, RotateCcw, ExternalLink, Printer, Settings, RefreshCw, ArrowLeft } from 'lucide-react'
+import RevisionSpec from './RevisionSpec'
 import ConfigPlantilla, { TIPOS_PLANTILLA } from './ConfigPlantilla'
 import PanelRico, { aHtml, imprimir } from './PanelRico'
 import { RichToolbar } from '../../solutions/pilots/[id]/EditorRico'
@@ -186,6 +187,8 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
               <div className="flex justify-end gap-2 pt-1"><button onClick={() => setEnvio(false)} className="text-[12px] px-3 py-1.5 rounded-lg text-gray-300" style={{ border: '1px solid rgba(255,255,255,0.12)' }}>Cancelar</button><button onClick={() => void marcarEnviada()} disabled={enviando} className="text-[12px] px-3 py-1.5 rounded-lg text-white font-semibold disabled:opacity-50" style={{ background: 'rgba(16,185,129,0.75)' }}>{enviando ? 'Guardando…' : 'Confirmar envío'}</button></div>
             </div>
           </div>)}
+
+        {doc && clave === 'spec_demo' && <RevisionSpec base={base} editable={editable} onPropuesta={() => { void cargar(); onCambio() }} />}
 
         {!doc && !error && <div className="flex-1 flex items-center justify-center text-[#7f8a9c]"><Loader2 size={18} className="animate-spin" /></div>}
         {doc && (
