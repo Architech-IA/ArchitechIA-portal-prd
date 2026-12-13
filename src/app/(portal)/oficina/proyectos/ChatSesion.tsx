@@ -2,10 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import {
-  Loader2, Send, Paperclip, Lock, Unlock, ListPlus, CheckCircle2, RotateCcw, GitBranch, Copy, ChevronDown, ChevronRight,
-  AlertTriangle, Archive, Trash2, X, Brain, User, Sparkles, Bot, Zap,
-} from 'lucide-react'
+import { Loader2, Send, Paperclip, Lock, Unlock, ListPlus, CheckCircle2, RotateCcw, GitBranch, Copy, ChevronDown, ChevronRight, AlertTriangle, Archive, Trash2, X, Brain, User, Sparkles, Bot, Zap, FileText, ExternalLink } from 'lucide-react'
 import { ETIQUETA_TIPO, type TipoSesion } from '@/lib/proyectos/tipos'
 import type { RolSesion, FaseActividadVista } from './api'
 import { destinoTexto } from './ActividadesDeFase'
@@ -445,6 +442,18 @@ export default function ChatSesion({ proyectoId, sesion, yo, onCambio, onAbrirSe
                       {esUlt && !cerrada && <button onClick={() => void reintentar(m)} className="underline underline-offset-2 flex items-center gap-1"><RotateCcw size={10} /> Reintentar</button>}
                     </div>)}
                   {m.estado === 'LISTO' && (m.rol === 'assistant' ? <Md texto={parsed ? parsed.prosa : m.contenido} /> : <p className="text-[12px] text-gray-200 whitespace-pre-wrap break-words">{m.contenido}</p>)}
+                  {m.rol === 'assistant' && (m.metadata?.documentos?.length ?? 0) > 0 && (
+                    <div className="mt-2 space-y-1.5">{m.metadata!.documentos!.map(d => (
+                      <button key={d.clave} type="button" onClick={() => window.dispatchEvent(new CustomEvent('abrir-documento', { detail: { proyectoId, fase: d.fase, clave: d.clave, titulo: d.titulo } }))}
+                        className="w-full max-w-md flex items-center gap-3 text-left rounded-xl px-3 py-2.5 hover:brightness-125" style={{ background: 'rgba(249,115,22,0.10)', border: '1px solid rgba(249,115,22,0.35)' }}>
+                        <span className="flex items-center justify-center w-9 h-9 rounded-lg flex-shrink-0" style={{ background: 'rgba(249,115,22,0.2)', color: '#fdba74' }}><FileText size={17} /></span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block text-[12px] font-semibold text-gray-100 truncate">{d.titulo}</span>
+                          <span className="block text-[10px] text-[#9ca3af]">Documento · propuesta de la IA</span>
+                        </span>
+                        <span className="flex items-center gap-1 text-[11px] text-orange-200 flex-shrink-0">Abrir <ExternalLink size={11} /></span>
+                      </button>))}
+                    </div>)}
                   {m.rol === 'user' && (m.metadata?.adjuntos?.length ?? 0) > 0 && (
                     <div className="mt-1.5 flex flex-wrap gap-1">{m.metadata!.adjuntos!.map(a => <span key={a.id} className="text-[11px] px-1.5 py-0.5 rounded-md text-gray-400" style={{ background: 'rgba(255,255,255,0.06)' }}>📎 {a.nombre}</span>)}</div>)}
                 </div>
