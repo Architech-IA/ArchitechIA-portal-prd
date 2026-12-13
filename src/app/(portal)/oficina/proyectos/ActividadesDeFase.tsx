@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Bot, User, Sparkles, Play, MessageSquare, Check, Loader2, Undo2, CalendarDays, CheckCircle2, FileText, MoreVertical } from 'lucide-react'
+import { Bot, User, Sparkles, Play, MessageSquare, Check, Loader2, Undo2, CalendarDays, CheckCircle2, FileText, MoreVertical, CircleDashed } from 'lucide-react'
 import AsignarReunion from './AsignarReunion'
 import ReunionPopup from './ReunionPopup'
 import EntregablesDeFase from './EntregablesDeFase'
@@ -49,6 +49,20 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
     try { await onIniciar?.(a) } finally { setOcupada(null) }
   }
 
+  const formCerrar = (a: FaseActividadVista) => {
+    const ocup = ocupada === a.clave
+    return (
+      <div className="mt-2 pl-[22px] space-y-1.5">
+        <input value={evidencia} onChange={e => setEvidencia(e.target.value)} placeholder={a.entregable?.manual ? 'Enlace (https://…) al entregable: obligatorio para darlo por cumplido' : a.entregable ? 'Enlace a la evidencia o al entregable (opcional)' : 'Enlace a la evidencia (opcional)'}
+          className="w-full rounded-lg px-2.5 py-1.5 text-[11px] text-gray-200 bg-black/30 border border-white/10 outline-none focus:border-indigo-400/50" />
+        <div className="flex items-center gap-1.5">
+          <button disabled={ocup || (!!a.entregable?.manual && !a.entregable.ok && !/^https?:\/\//.test(evidencia.trim()))} onClick={() => void enviar(a, 'completar', evidencia)} className="flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg text-white disabled:opacity-50" style={{ background: 'rgba(16,185,129,0.8)' }}>
+            {ocup ? <Loader2 size={11} className="animate-spin" /> : <Check size={11} />} Confirmar</button>
+          <button disabled={ocup} onClick={() => setCerrando(null)} className="text-[11px] px-2 py-1 text-[#9ca3af] hover:text-gray-200">Cancelar</button>
+        </div>
+      </div>)
+  }
+
   return (
     <div className="space-y-1.5">
       {items.map(a => {
@@ -61,6 +75,42 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
         const sesion = sesiones.find(s => s.faseClave === fase.clave && s.actividadClave === a.clave && s.estado === 'ACTIVA')
         const ocup = ocupada === a.clave
         const porAceptar = a.status === 'IN_PROGRESS' && !!a.destino && sesiones.some(s => s.faseClave === fase.clave && s.actividadClave === a.clave && s.estado === 'CERRADA') && !sesion
+        // Pendiente con documento o reunión: una línea con la acción principal; el resto va en el menú
+        const docPend = abierta && a.entregable ? fase.requeridos?.find(r => r.clave === a.entregable?.clave && r.tipo === 'documento_fase') : undefined
+        const reuPend = abierta && /reunion/i.test(a.entregable?.clave ?? '')
+        if (docPend || reuPend) {
+          const soloVer = !editable || fase.estado === 'CERRADA' || fase.estado === 'HECHA'
+          const conSesion = a.tipo === 'AGENTE' && !!onIniciar
+          const aviso = porAceptar ? 'Por aceptar' : ['IN_PROGRESS', 'FAILED', 'BLOCKED'].includes(a.status ?? '') ? ESTADO_TAREA[a.status ?? ''] : null
+          const principal = docPend ? (soloVer ? 'Ver' : docPend.ok ? 'Abrir' : 'Escribir') : editable ? 'Asignar' : null
+          const opcion = 'flex items-center gap-1.5 text-[11px] px-3 py-1.5 w-full text-gray-200 hover:bg-white/10 disabled:opacity-50'
+          return (
+            <div key={a.clave} title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className="rounded-lg px-3 py-2 bg-white/[0.04] hover:bg-white/[0.07] transition-colors">
+              <div className="flex items-center gap-2">
+                <CircleDashed size={15} aria-label="Pendiente" className="text-[#7f8a9c] flex-shrink-0" />
+                <p className="flex-1 min-w-0 text-[12px] text-gray-200 leading-snug">{a.titulo}</p>
+                {aviso && <span className="text-[10px] px-1.5 py-0.5 rounded-full flex-shrink-0" style={a.status === 'FAILED' ? { background: 'rgba(239,68,68,0.15)', color: '#fca5a5' } : { background: 'rgba(255,255,255,0.07)', color: '#9ca3af' }}>{aviso}</span>}
+                {principal && (
+                  <button disabled={ocup} onClick={() => { if (docPend) window.dispatchEvent(new CustomEvent('abrir-documento', { detail: { proyectoId, fase: fase.clave, clave: docPend.clave, titulo: docPend.titulo } })); else setReunionDe(a) }}
+                    title={docPend ? `${principal} el documento` : 'Asignar o crear la reunión'} className="text-[11px] px-2.5 py-1 rounded-lg flex-shrink-0 disabled:opacity-50" style={{ background: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.4)', color: '#fed7aa', fontWeight: 600 }}>{principal}</button>)}
+                {(conSesion || editable) && (
+                  <div className="relative flex-shrink-0" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setMenu(null) }} onKeyDown={e => { if (e.key === 'Escape') setMenu(null) }}>
+                    <button onClick={e => { e.currentTarget.focus(); setMenu(x => (x === a.clave ? null : a.clave)) }} title={sesion ? 'Más opciones (hay una sesión abierta)' : 'Más opciones'} aria-label="Más opciones" aria-expanded={menu === a.clave}
+                      className="relative flex items-center justify-center w-6 h-7 rounded-lg text-[#7f8a9c] hover:text-gray-200 hover:bg-white/10">
+                      {ocup ? <Loader2 size={14} className="animate-spin" /> : <MoreVertical size={14} />}
+                      {sesion && <span className="absolute top-1 right-0 w-1.5 h-1.5 rounded-full bg-emerald-400" />}</button>
+                    {menu === a.clave && (
+                      <div className="absolute right-0 top-full mt-1 z-20 rounded-lg py-1 whitespace-nowrap" style={{ background: '#1b2130', border: '1px solid rgba(255,255,255,0.12)' }}>
+                        {conSesion && (sesion
+                          ? <button onClick={() => { setMenu(null); onAbrirSesion?.(sesion.id) }} className={opcion}><MessageSquare size={11} /> Abrir la sesión</button>
+                          : <button disabled={ocup} onClick={() => { setMenu(null); void iniciar(a) }} title="Abre una sesión de IA que trabaja esta actividad" className={opcion}><Play size={11} /> Iniciar con IA</button>)}
+                        {editable && <button disabled={ocup} onClick={() => { setMenu(null); setCerrando(a.clave); setEvidencia(''); setError(null) }} className={opcion}><Check size={11} /> Marcar hecha</button>}
+                      </div>)}
+                  </div>)}
+              </div>
+              {cerrando === a.clave && formCerrar(a)}
+            </div>)
+        }
         // Una actividad hecha con documento o reunión cabe en una línea: abrirlos y, en el menú, reabrirla
         const doc = hecha && a.entregable ? fase.requeridos?.find(r => r.clave === a.entregable?.clave && r.tipo === 'documento_fase') : undefined
         const reunion = hecha && /reunion/i.test(a.entregable?.clave ?? '')
@@ -140,16 +190,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
                   <button disabled={ocup} onClick={() => void enviar(a, 'reabrir')} className="flex items-center gap-1 text-[10px] text-[#7f8a9c] hover:text-gray-200 disabled:opacity-50"><Undo2 size={10} /> Reabrir</button>)}
               </div>)}
 
-            {expandida === a.clave && cerrando === a.clave && (
-              <div className="mt-2 pl-[22px] space-y-1.5">
-                <input value={evidencia} onChange={e => setEvidencia(e.target.value)} placeholder={a.entregable?.manual ? 'Enlace (https://…) al entregable: obligatorio para darlo por cumplido' : a.entregable ? 'Enlace a la evidencia o al entregable (opcional)' : 'Enlace a la evidencia (opcional)'}
-                  className="w-full rounded-lg px-2.5 py-1.5 text-[11px] text-gray-200 bg-black/30 border border-white/10 outline-none focus:border-indigo-400/50" />
-                <div className="flex items-center gap-1.5">
-                  <button disabled={ocup || (!!a.entregable?.manual && !a.entregable.ok && !/^https?:\/\//.test(evidencia.trim()))} onClick={() => void enviar(a, 'completar', evidencia)} className="flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg text-white disabled:opacity-50" style={{ background: 'rgba(16,185,129,0.8)' }}>
-                    {ocup ? <Loader2 size={11} className="animate-spin" /> : <Check size={11} />} Confirmar</button>
-                  <button disabled={ocup} onClick={() => setCerrando(null)} className="text-[11px] px-2 py-1 text-[#9ca3af] hover:text-gray-200">Cancelar</button>
-                </div>
-              </div>)}
+            {expandida === a.clave && cerrando === a.clave && formCerrar(a)}
           </div>)
       })}
       {error && <p className="text-[11px] text-red-300">{error}</p>}
