@@ -93,8 +93,8 @@ export default function EntregablesDeFase({ proyectoId, fase, editable, onCambio
         <div key={r.clave} title={compacto ? [r.detalle, r.ayuda].filter(Boolean).join(' · ') : undefined} onClick={abrir ? ev => { if (!(ev.target as HTMLElement).closest('button,input,a,select,textarea')) abrir() } : undefined}
           className={`rounded-lg px-3 py-2 transition-colors ${abrir ? 'cursor-pointer hover:brightness-125' : ''}`} role={abrir ? 'button' : undefined} tabIndex={abrir ? 0 : undefined}
           onKeyDown={abrir ? ev => { if (ev.key === 'Enter' && ev.target === ev.currentTarget) abrir() } : undefined} style={{ background: r.ok ? 'rgba(16,185,129,0.08)' : 'rgba(255,255,255,0.04)', border: `1px solid ${r.ok ? 'rgba(16,185,129,0.25)' : 'rgba(255,255,255,0.06)'}` }}>
-          {/* Dentro de una actividad, un documento sin escribir muestra solo su botón */}
-          {!(embebido && r.tipo === 'documento_fase' && !r.ok) && <div className="flex items-start gap-2">
+          {/* Dentro de una actividad, un documento muestra solo su botón */}
+          {!(embebido && r.tipo === 'documento_fase') && <div className="flex items-start gap-2">
             {r.ok ? <Check size={14} className="text-emerald-400 mt-0.5 flex-shrink-0" /> : <Circle size={14} className="text-[#6b7280] mt-0.5 flex-shrink-0" />}
             <div className="min-w-0 flex-1">
               {!embebido && <p className="text-[12px] text-gray-100 leading-snug">{r.titulo}{!compacto && <span className="ml-1 text-[9px] px-1.5 py-0.5 rounded-full align-middle" style={{ background: 'rgba(99,102,241,0.18)', color: '#a5b4fc' }} title="Formato en el que se espera este entregable">{FORMATO[r.formato] ?? r.formato}</span>}</p>}
@@ -108,7 +108,7 @@ export default function EntregablesDeFase({ proyectoId, fase, editable, onCambio
             {!compacto && r.artefacto && onAbrirArtefacto && <button onClick={() => onAbrirArtefacto(r.artefacto as TabKey)} className="flex items-center gap-1 text-[10px] text-indigo-300 hover:text-indigo-200 flex-shrink-0"><ExternalLink size={10} /> Abrir</button>}
           </div>}
           {r.tipo === 'documento_fase' && (
-            <div className={`flex flex-wrap items-center gap-2 ${embebido && !r.ok ? '' : 'mt-2 pl-6'}`}>
+            <div className={`flex flex-wrap items-center gap-2 ${embebido ? '' : 'mt-2 pl-6'}`}>
               <button onClick={() => window.dispatchEvent(new CustomEvent('abrir-documento', { detail: { proyectoId, fase: fase.clave, clave: r.clave, titulo: r.titulo } }))} className="flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg flex-shrink-0" style={{ background: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.4)', color: '#fed7aa', fontWeight: 600 }}>
                 <FileText size={11} /> {editable && !cerrada ? (r.ok ? 'Abrir y editar el documento' : 'Escribir el documento') : 'Ver el documento'}</button>
             </div>)}
