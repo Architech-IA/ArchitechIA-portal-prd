@@ -88,7 +88,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
             <div key={a.clave} title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className="rounded-lg px-3 bg-white/[0.04] hover:bg-white/[0.07] transition-colors">
               <div className="flex items-center gap-3 h-[70px]">
                 <CircleDashed size={15} aria-label="Pendiente" className="text-[#7f8a9c] flex-shrink-0" />
-                <p title={a.titulo} className="flex-1 min-w-0 text-[11px] text-gray-200 leading-snug line-clamp-3">{a.titulo}</p>
+                <p title={a.titulo} className="flex-1 min-w-0 ml-px text-[11px] text-gray-200 leading-snug line-clamp-3">{a.titulo}</p>
                 {aviso && <span className="text-[10px] px-1.5 py-0.5 rounded-full flex-shrink-0" style={a.status === 'FAILED' ? { background: 'rgba(239,68,68,0.15)', color: '#fca5a5' } : { background: 'rgba(255,255,255,0.07)', color: '#9ca3af' }}>{aviso}</span>}
                 {principal && (
                   <button disabled={ocup} onClick={() => { if (docPend) window.dispatchEvent(new CustomEvent('abrir-documento', { detail: { proyectoId, fase: fase.clave, clave: docPend.clave, titulo: docPend.titulo } })); else setReunionDe(a) }}
@@ -129,7 +129,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
           return (
             <div key={a.clave} title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className="flex items-center gap-3 h-[70px] rounded-lg px-3 bg-white/[0.04] hover:bg-white/[0.07] transition-colors">
               <CheckCircle2 size={15} aria-label="Hecha" className="text-emerald-400 flex-shrink-0" />
-              <p title={a.titulo} className="flex-1 min-w-0 text-[11px] text-gray-200 leading-snug line-clamp-3">{a.titulo}</p>
+              <p title={a.titulo} className="flex-1 min-w-0 ml-px text-[11px] text-gray-200 leading-snug line-clamp-3">{a.titulo}</p>
               {doc ? (
                 <button onClick={() => window.dispatchEvent(new CustomEvent('abrir-documento', { detail: { proyectoId, fase: fase.clave, clave: doc.clave, titulo: doc.titulo } }))} title={accionDoc} aria-label={accionDoc}
                   className="flex items-center justify-center w-7 h-7 rounded-lg flex-shrink-0 hover:bg-orange-500/15" style={{ color: '#FF7A2F' }}><FileText size={15} /></button>
@@ -157,7 +157,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
               onClick={() => setExpandida(x => (x === a.clave ? null : a.clave))} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExpandida(x => (x === a.clave ? null : a.clave)) } }}>
               {a.tipo === 'AGENTE' ? <Bot size={14} className="text-indigo-300 flex-shrink-0" /> : <User size={14} className="text-amber-300 flex-shrink-0" />}
               <div className="min-w-0 flex-1">
-                <p title={a.titulo} className="text-[11px] text-gray-200 leading-snug line-clamp-3">{a.titulo}</p>
+                <p title={a.titulo} className="ml-px text-[11px] text-gray-200 leading-snug line-clamp-3">{a.titulo}</p>
               </div>
               <span className="text-[10px] px-1.5 py-0.5 rounded-full flex-shrink-0" style={hecha ? { background: 'rgba(16,185,129,0.15)', color: '#6ee7b7' } : a.status === 'FAILED' ? { background: 'rgba(239,68,68,0.15)', color: '#fca5a5' } : { background: 'rgba(255,255,255,0.07)', color: '#9ca3af' }}>
                 {a.creada ? (porAceptar ? 'Por aceptar' : (ESTADO_TAREA[a.status ?? ''] ?? a.status)) : 'Aún no creada'}</span>
