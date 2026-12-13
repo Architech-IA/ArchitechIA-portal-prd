@@ -449,7 +449,7 @@ export default function ChatSesion({ proyectoId, sesion, yo, onCambio, onAbrirSe
                         <span className="flex items-center justify-center w-9 h-9 rounded-lg flex-shrink-0" style={{ background: 'rgba(249,115,22,0.2)', color: '#fdba74' }}><FileText size={17} /></span>
                         <span className="min-w-0 flex-1">
                           <span className="block text-[12px] font-semibold text-gray-100 truncate">{d.titulo}</span>
-                          <span className="block text-[10px] text-[#9ca3af]">Documento · propuesta de la IA</span>
+                          <span className="block text-[10px] text-[#9ca3af]">{d.propuesta === false ? 'Documento' : 'Documento · propuesta de la IA'}</span>
                         </span>
                         <span className="flex items-center gap-1 text-[11px] text-orange-200 flex-shrink-0">Abrir <ExternalLink size={11} /></span>
                       </button>))}
