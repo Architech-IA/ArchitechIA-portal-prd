@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Bot, User, Sparkles, Play, MessageSquare, Check, Loader2, Undo2, CalendarDays, CheckCircle2, FileText, MoreVertical } from 'lucide-react'
 import AsignarReunion from './AsignarReunion'
+import ReunionPopup from './ReunionPopup'
 import EntregablesDeFase from './EntregablesDeFase'
 import { post, type FaseVista, type FaseActividadVista, type SesionRes } from './api'
 
@@ -29,6 +30,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
   const [evidencia, setEvidencia] = useState('')
   const [ocupada, setOcupada] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [reunionAbierta, setReunionAbierta] = useState<string | null>(null)
   const [menu, setMenu] = useState<string | null>(null)
   const [reunionDe, setReunionDe] = useState<FaseActividadVista | null>(null)
 
@@ -59,22 +61,41 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
         const sesion = sesiones.find(s => s.faseClave === fase.clave && s.actividadClave === a.clave && s.estado === 'ACTIVA')
         const ocup = ocupada === a.clave
         const porAceptar = a.status === 'IN_PROGRESS' && !!a.destino && sesiones.some(s => s.faseClave === fase.clave && s.actividadClave === a.clave && s.estado === 'CERRADA') && !sesion
-        // Una actividad hecha con documento cabe en una línea: abrirlo y, en el menú, reabrirla
+        // Una actividad hecha con documento o reunión cabe en una línea: abrirlos y, en el menú, reabrirla
         const doc = hecha && a.entregable ? fase.requeridos?.find(r => r.clave === a.entregable?.clave && r.tipo === 'documento_fase') : undefined
-        if (doc) {
+        const reunion = hecha && /reunion/i.test(a.entregable?.clave ?? '')
+        if (doc || reunion) {
+          const enlace = fase.requeridos?.find(r => r.clave === a.entregable?.clave)?.evidencia ?? ''
+          const idReu = enlace.match(/[?&]m=([^&]+)/)?.[1]
+          const sinReunion = reunion && !enlace
+          const puedeCambiar = reunion && editable && fase.estado !== 'CERRADA' && fase.estado !== 'HECHA'
+          const accionReu = !sinReunion ? 'Abrir la reunión asignada' : puedeCambiar ? 'Falta la reunión: asignar o crear una' : 'No hay reunión registrada'
+          const abrirReu = () => {
+            if (idReu) setReunionAbierta(decodeURIComponent(idReu))
+            else if (/^(https?:\/\/|\/api\/)/.test(enlace)) window.open(enlace, '_blank', 'noopener')
+            else if (puedeCambiar) setReunionDe(a)
+          }
           const accionDoc = editable && fase.estado !== 'CERRADA' && fase.estado !== 'HECHA' ? 'Abrir y editar el documento' : 'Ver el documento'
           return (
             <div key={a.clave} title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className="flex items-center gap-2 rounded-lg px-3 py-2 bg-white/[0.04] hover:bg-white/[0.07] transition-colors">
               <CheckCircle2 size={15} aria-label="Hecha" className="text-emerald-400 flex-shrink-0" />
               <p className="flex-1 min-w-0 text-[12px] text-gray-200 leading-snug">{a.titulo}</p>
-              <button onClick={() => window.dispatchEvent(new CustomEvent('abrir-documento', { detail: { proyectoId, fase: fase.clave, clave: doc.clave, titulo: doc.titulo } }))} title={accionDoc} aria-label={accionDoc}
-                className="flex items-center justify-center w-7 h-7 rounded-lg flex-shrink-0 hover:bg-orange-500/15" style={{ color: '#FF7A2F' }}><FileText size={15} /></button>
+              {doc ? (
+                <button onClick={() => window.dispatchEvent(new CustomEvent('abrir-documento', { detail: { proyectoId, fase: fase.clave, clave: doc.clave, titulo: doc.titulo } }))} title={accionDoc} aria-label={accionDoc}
+                  className="flex items-center justify-center w-7 h-7 rounded-lg flex-shrink-0 hover:bg-orange-500/15" style={{ color: '#FF7A2F' }}><FileText size={15} /></button>
+              ) : (
+                <button onClick={abrirReu} title={accionReu} aria-label={accionReu}
+                  className="relative flex items-center justify-center w-7 h-7 rounded-lg flex-shrink-0 hover:bg-orange-500/15" style={{ color: sinReunion ? '#7f8a9c' : '#FF7A2F' }}>
+                  <CalendarDays size={15} />
+                  {sinReunion && <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-amber-400" />}
+                </button>)}
               {a.creada && (
                 <div className="relative flex-shrink-0" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setMenu(null) }} onKeyDown={e => { if (e.key === 'Escape') setMenu(null) }}>
                   <button onClick={e => { e.currentTarget.focus(); setMenu(x => (x === a.clave ? null : a.clave)) }} title="Más opciones" aria-label="Más opciones" aria-expanded={menu === a.clave}
                     className="flex items-center justify-center w-6 h-7 rounded-lg text-[#7f8a9c] hover:text-gray-200 hover:bg-white/10"><MoreVertical size={14} /></button>
                   {menu === a.clave && (
                     <div className="absolute right-0 top-full mt-1 z-20 rounded-lg py-1 whitespace-nowrap" style={{ background: '#1b2130', border: '1px solid rgba(255,255,255,0.12)' }}>
+                      {puedeCambiar && <button onClick={() => { setMenu(null); setReunionDe(a) }} className="flex items-center gap-1.5 text-[11px] px-3 py-1.5 w-full text-gray-200 hover:bg-white/10"><CalendarDays size={11} /> {sinReunion ? 'Asignar reunión' : 'Cambiar reunión'}</button>}
                       <button disabled={ocup} onClick={() => { setMenu(null); void enviar(a, 'reabrir') }} className="flex items-center gap-1.5 text-[11px] px-3 py-1.5 w-full text-gray-200 hover:bg-white/10 disabled:opacity-50"><Undo2 size={11} /> Reabrir</button>
                     </div>)}
                 </div>)}
@@ -132,6 +153,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
           </div>)
       })}
       {error && <p className="text-[11px] text-red-300">{error}</p>}
+      {reunionAbierta && <ReunionPopup id={reunionAbierta} onCerrar={() => setReunionAbierta(null)} />}
       {reunionDe && <AsignarReunion proyectoId={proyectoId} faseClave={fase.clave} tituloSugerido={`${(reunionDe.entregable?.titulo ?? 'Reunión').replace(/ agendada$/i, '')} · ${fase.nombre}`.slice(0, 120)} onCerrar={() => setReunionDe(null)} onListo={async (_t, rid) => {
         const enlace = `${window.location.origin}/meetings?m=${encodeURIComponent(rid)}`
         if (reunionDe.status === 'DONE' && reunionDe.entregable) { await post(`/api/proyectos/${proyectoId}/fases/entregable`, { fase: fase.clave, clave: reunionDe.entregable.clave, ok: true, evidencia: enlace }); setReunionDe(null); onCambio?.() }
