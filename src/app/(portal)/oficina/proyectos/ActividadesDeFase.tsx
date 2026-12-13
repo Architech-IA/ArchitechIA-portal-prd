@@ -85,10 +85,10 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
           const principal = docPend ? (soloVer ? 'Ver' : docPend.ok ? 'Abrir' : 'Escribir') : editable ? 'Asignar' : null
           const opcion = 'flex items-center gap-1.5 text-[11px] px-3 py-1.5 w-full text-gray-200 hover:bg-white/10 disabled:opacity-50'
           return (
-            <div key={a.clave} title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className="rounded-lg px-3 py-2 bg-white/[0.04] hover:bg-white/[0.07] transition-colors">
-              <div className="flex items-center gap-2">
+            <div key={a.clave} title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className="rounded-lg px-3 bg-white/[0.04] hover:bg-white/[0.07] transition-colors">
+              <div className="flex items-center gap-2 h-12">
                 <CircleDashed size={15} aria-label="Pendiente" className="text-[#7f8a9c] flex-shrink-0" />
-                <p className="flex-1 min-w-0 text-[12px] text-gray-200 leading-snug">{a.titulo}</p>
+                <p title={a.titulo} className="flex-1 min-w-0 text-[12px] text-gray-200 leading-snug line-clamp-2">{a.titulo}</p>
                 {aviso && <span className="text-[10px] px-1.5 py-0.5 rounded-full flex-shrink-0" style={a.status === 'FAILED' ? { background: 'rgba(239,68,68,0.15)', color: '#fca5a5' } : { background: 'rgba(255,255,255,0.07)', color: '#9ca3af' }}>{aviso}</span>}
                 {principal && (
                   <button disabled={ocup} onClick={() => { if (docPend) window.dispatchEvent(new CustomEvent('abrir-documento', { detail: { proyectoId, fase: fase.clave, clave: docPend.clave, titulo: docPend.titulo } })); else setReunionDe(a) }}
@@ -127,9 +127,9 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
           }
           const accionDoc = editable && fase.estado !== 'CERRADA' && fase.estado !== 'HECHA' ? 'Abrir y editar el documento' : 'Ver el documento'
           return (
-            <div key={a.clave} title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className="flex items-center gap-2 rounded-lg px-3 py-2 bg-white/[0.04] hover:bg-white/[0.07] transition-colors">
+            <div key={a.clave} title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className="flex items-center gap-2 h-12 rounded-lg px-3 bg-white/[0.04] hover:bg-white/[0.07] transition-colors">
               <CheckCircle2 size={15} aria-label="Hecha" className="text-emerald-400 flex-shrink-0" />
-              <p className="flex-1 min-w-0 text-[12px] text-gray-200 leading-snug">{a.titulo}</p>
+              <p title={a.titulo} className="flex-1 min-w-0 text-[12px] text-gray-200 leading-snug line-clamp-2">{a.titulo}</p>
               {doc ? (
                 <button onClick={() => window.dispatchEvent(new CustomEvent('abrir-documento', { detail: { proyectoId, fase: fase.clave, clave: doc.clave, titulo: doc.titulo } }))} title={accionDoc} aria-label={accionDoc}
                   className="flex items-center justify-center w-7 h-7 rounded-lg flex-shrink-0 hover:bg-orange-500/15" style={{ color: '#FF7A2F' }}><FileText size={15} /></button>
@@ -152,13 +152,12 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
             </div>)
         }
         return (
-          <div key={a.clave} className="rounded-lg px-3 py-2 bg-white/[0.04] hover:bg-white/[0.07] transition-colors">
-            <div className="flex items-start gap-2 cursor-pointer" tabIndex={0} aria-expanded={expandida === a.clave}
+          <div key={a.clave} className={`rounded-lg px-3 ${expandida === a.clave ? 'pb-2' : ''} bg-white/[0.04] hover:bg-white/[0.07] transition-colors`}>
+            <div title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className="flex items-center gap-2 h-12 cursor-pointer" tabIndex={0} aria-expanded={expandida === a.clave}
               onClick={() => setExpandida(x => (x === a.clave ? null : a.clave))} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setExpandida(x => (x === a.clave ? null : a.clave)) } }}>
-              {a.tipo === 'AGENTE' ? <Bot size={14} className="text-indigo-300 mt-0.5 flex-shrink-0" /> : <User size={14} className="text-amber-300 mt-0.5 flex-shrink-0" />}
+              {a.tipo === 'AGENTE' ? <Bot size={14} className="text-indigo-300 flex-shrink-0" /> : <User size={14} className="text-amber-300 flex-shrink-0" />}
               <div className="min-w-0 flex-1">
-                <p className="text-[12px] text-gray-200 leading-snug">{a.titulo}</p>
-                <p className="text-[10px] text-[#7f8a9c] mt-0.5">{a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · {a.area}{a.taskCode ? ' · ' + a.taskCode : ''}</p>
+                <p title={a.titulo} className="text-[12px] text-gray-200 leading-snug line-clamp-2">{a.titulo}</p>
               </div>
               <span className="text-[10px] px-1.5 py-0.5 rounded-full flex-shrink-0" style={hecha ? { background: 'rgba(16,185,129,0.15)', color: '#6ee7b7' } : a.status === 'FAILED' ? { background: 'rgba(239,68,68,0.15)', color: '#fca5a5' } : { background: 'rgba(255,255,255,0.07)', color: '#9ca3af' }}>
                 {a.creada ? (porAceptar ? 'Por aceptar' : (ESTADO_TAREA[a.status ?? ''] ?? a.status)) : 'Aún no creada'}</span>
