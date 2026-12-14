@@ -242,6 +242,10 @@ export default function ProyectosView({ initialProyectoId, initialArtefacto, abr
     try { await crearSesion('LIBRE', { fase, rol }, true) } finally { setCreandoRol(null) }
   }
   const fasesConRoles = !!fasesRes?.fases?.length
+  // El estilo visual se elige en Diagnóstico y en la fase siguiente (Demo). Plantillas sin Diagnóstico: siempre.
+  const diag = fasesRes?.fases?.find(f => f.clave === 'diagnostico')
+  const numActual = fasesRes?.fases?.find(f => f.clave === fasesRes.faseActual)?.numero
+  const estiloDisponible = !diag || numActual === diag.numero || numActual === diag.numero + 1
   const faseSel = faseNueva ?? (fasesRes?.fases?.some(f => f.clave === vista) ? vista : fasesRes?.faseActual) ?? fasesRes?.fases?.[0]?.clave ?? ''
   const rolesSel = fasesRes?.fases?.find(f => f.clave === faseSel)?.sesiones ?? []
   const rolEfectivo = rolSel ?? rolesSel[0]?.clave ?? ''
@@ -534,7 +538,7 @@ export default function ProyectosView({ initialProyectoId, initialArtefacto, abr
           </div>
           <div className="flex-1 overflow-y-auto min-h-0">
             {panel === 'artefactos' && <PanelArtefactos activo={tabVista} onIr={irArtefacto} meta={metaArt} onAbrirFicha={() => setFichaAbierta(true)}
-              proyecto={(proyecto?.tipo ?? fasesRes?.solucion?.tipo) ? { id: pid, tipo: (proyecto?.tipo ?? fasesRes?.solucion?.tipo) as string, onCambio: refrescar, avisos: avisosN, onResumen: () => setResumenAbierto(true) } : null}
+              proyecto={(proyecto?.tipo ?? fasesRes?.solucion?.tipo) ? { id: pid, tipo: (proyecto?.tipo ?? fasesRes?.solucion?.tipo) as string, onCambio: refrescar, avisos: avisosN, onResumen: () => setResumenAbierto(true), estiloDisponible } : null}
               ficha={fichaResumen && (fichaResumen.existe || (fasesRes?.fases ?? []).some(x => (x.requeridos ?? []).some(r => r.tipo === 'ficha_cliente'))) ? fichaResumen : null} />}
             {panel === 'contexto' && <PanelContexto proyectoId={pid} sesion={sesionFull && sesionFull.id === sid ? sesionFull : null} onSesion={setSesionFull} />}
             {panel === 'propuestas' && <PanelPropuestas key={nPropuestas} proyectoId={pid} onAbrir={irArtefacto} />}

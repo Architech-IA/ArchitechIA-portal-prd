@@ -22,13 +22,19 @@ const GRUPOS: { titulo: string; items: TabKey[] }[] = [
 export default function PanelArtefactos({ activo, onIr, meta, ficha, onAbrirFicha, proyecto }: {
   activo: TabKey | null; onIr: (t: TabKey) => void; meta: Record<string, ArtefactoMeta>
   ficha?: { nombre: string; ok: number; total: number } | null; onAbrirFicha?: () => void
-  proyecto?: { id: string; tipo: string; onCambio: () => void; avisos: number; onResumen: () => void } | null
+  proyecto?: { id: string; tipo: string; onCambio: () => void; avisos: number; onResumen: () => void; estiloDisponible: boolean } | null
 }) {
   const completa = !!ficha && ficha.ok === ficha.total
   const [docs, setDocs] = useState<DocFase[]>([])
   const [verEstilo, setVerEstilo] = useState(false)
   const [verProbador, setVerProbador] = useState(false)
   const pid = proyecto?.id
+  // «Probar la demo» solo tiene sentido con la demo publicada.
+  const [demoViva, setDemoViva] = useState(false)
+  useEffect(() => {
+    setDemoViva(false)
+    if (pid) api<{ deployStatus?: string | null }>(`/api/proyectos/${pid}/deploy`).then(d => setDemoViva(d?.deployStatus === 'LIVE')).catch(() => {})
+  }, [pid, activo])
   const cargarDocs = useCallback(() => { if (pid) api<DocFase[]>(`/api/proyectos/${pid}/documentos`).then(l => setDocs(Array.isArray(l) ? l : [])).catch(() => setDocs([])) }, [pid])
   useEffect(() => { cargarDocs() }, [cargarDocs])
   return (
@@ -44,14 +50,16 @@ export default function PanelArtefactos({ activo, onIr, meta, ficha, onAbrirFich
               <span className="flex-1 truncate">Resumen</span>
               {proyecto.avisos > 0 && <span className="text-[9px] px-1.5 rounded-full bg-amber-500/25 text-amber-300" title={proyecto.avisos + ' aviso(s) abiertos'}>{proyecto.avisos}</span>}
             </button>
-            <button onClick={() => setVerEstilo(true)} title="Fondo, paleta, tipografía y movimiento de la demo" className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-[12px]" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', color: '#cbd5e1' }}>
+            <button onClick={() => setVerEstilo(true)} disabled={!proyecto.estiloDisponible} title={proyecto.estiloDisponible ? 'Fondo, paleta, tipografía y movimiento de la demo' : 'Se elige en las fases 3 (Diagnóstico) y 4 (Demo)'} className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-[12px] disabled:opacity-40 disabled:cursor-not-allowed" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', color: '#cbd5e1' }}>
               <Palette size={13} className="flex-shrink-0 opacity-80" />
               <span className="flex-1 truncate">Estilo visual</span>
             </button>
-            <button onClick={() => setVerProbador(true)} title="Usa la demo desplegada y anota lo que no cumple la spec" className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-[12px]" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', color: '#cbd5e1' }}>
+            <button onClick={() => setVerProbador(true)} disabled={!demoViva} title={demoViva ? 'Usa la demo desplegada y anota lo que no cumple la spec' : 'Disponible cuando la demo esté desplegada'} className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-[12px] disabled:opacity-40 disabled:cursor-not-allowed" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', color: '#cbd5e1' }}>
               <ScanEye size={13} className="flex-shrink-0 opacity-80" />
               <span className="flex-1 truncate">Probar la demo</span>
             </button>
+            {(!proyecto.estiloDisponible || !demoViva) && <p className="text-[10px] leading-snug text-[#6b7280] px-0.5">
+              {!proyecto.estiloDisponible && 'Estilo visual: solo en las fases 3 y 4. '}{!demoViva && 'Probar la demo: cuando la demo esté desplegada.'}</p>}
             {verProbador && <ProbadorVisual proyectoId={proyecto.id} onCerrar={() => setVerProbador(false)} />}
             {verEstilo && <EstiloVisual proyectoId={proyecto.id} onCerrar={() => setVerEstilo(false)} />}
           </div>
