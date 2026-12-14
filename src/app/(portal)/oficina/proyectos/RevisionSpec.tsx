@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { Loader2, ListChecks, Copy, X, MessageCircle, Send } from 'lucide-react'
 import { api, post } from './api'
@@ -34,6 +34,14 @@ export default function RevisionSpec({ base, editable, onPropuesta }: { base: st
 
   useEffect(() => { try { const g = localStorage.getItem(`${url}:charlas`); if (g) setCharlas(JSON.parse(g)) } catch { /* sin almacenamiento */ } }, [url])
   useEffect(() => { try { if (Object.keys(charlas).length) localStorage.setItem(`${url}:charlas`, JSON.stringify(charlas)) } catch { /* sin almacenamiento */ } }, [url, charlas])
+
+  const listaRef = useRef<HTMLDivElement>(null)
+  // La respuesta de la IA se muestra desde su primera línea; lo que escribe la persona, al final.
+  useEffect(() => {
+    const c = listaRef.current
+    const ultimo = c?.lastElementChild as HTMLElement | null
+    if (c && ultimo) c.scrollTop = ultimo.querySelector('.justify-end') || ultimo.classList.contains('justify-end') || pensando ? c.scrollHeight : ultimo.offsetTop
+  }, [charlas, pensando, paso, conversando, abierta])
 
   const cargar = useCallback(async () => {
     try { setRev(await api<Revision>(url)) } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo consultar la revisión') }
@@ -93,6 +101,8 @@ export default function RevisionSpec({ base, editable, onPropuesta }: { base: st
   const dadas = preguntas.filter(q => { const x = resp[q.id]; return x && (x.accion !== 'responder' || x.respuesta.trim()) }).length
   const avanzar = (q: Pregunta, c: Partial<Resp>) => { poner(q, c); setPaso(n => n + 1) }
 
+  const chat = !!(p && r && conversando[p.id])
+
   return createPortal(<>
     <div className="fixed z-[55] left-1/2 -translate-x-1/2 bottom-6">
       <button onClick={() => { if (rev.estado === 'sin_revisar') void lanzar(); else setAbierta(true) }} disabled={trabajando}
@@ -102,7 +112,8 @@ export default function RevisionSpec({ base, editable, onPropuesta }: { base: st
     </div>
     {abierta && !trabajando && (
       <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' }} onClick={e => { if (e.target === e.currentTarget) setAbierta(false) }}>
-        <div role="dialog" aria-label="Datos que faltan en la spec" className="w-full max-w-2xl max-h-[92vh] overflow-y-auto p-5" style={{ background: 'rgba(15,23,42,0.55)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 24, backdropFilter: 'blur(40px) saturate(180%)', WebkitBackdropFilter: 'blur(40px) saturate(180%)', boxShadow: '0 8px 64px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08)' }}>
+        <div role="dialog" aria-label="Datos que faltan en la spec" className={`w-full flex flex-col md:flex-row overflow-hidden ${chat ? 'max-w-5xl h-[86vh]' : 'max-w-2xl max-h-[92vh]'}`} style={{ background: 'rgba(15,23,42,0.55)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 24, backdropFilter: 'blur(40px) saturate(180%)', WebkitBackdropFilter: 'blur(40px) saturate(180%)', boxShadow: '0 8px 64px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08)' }}>
+          <div className={`min-h-0 overflow-y-auto p-5 ${chat ? 'hidden md:block md:w-[46%] flex-shrink-0' : 'w-full'}`}>
           <div className="flex items-center gap-2">
             <p className="text-[11px] text-[#94a3b8] flex-1">{p ? `Pregunta ${paso + 1} de ${total} · ${p.tipo === 'negocio' ? 'Del negocio' : 'Decisión'}` : 'Revisión de la spec'}</p>
             <button onClick={() => setAbierta(false)} aria-label="Cerrar" className="text-[#94a3b8] p-1 rounded-lg transition hover:bg-white/10 hover:text-gray-100"><X size={16} /></button>
@@ -116,29 +127,6 @@ export default function RevisionSpec({ base, editable, onPropuesta }: { base: st
               <button key={o} onClick={() => avanzar(p, { accion: 'responder', respuesta: o })} className="w-full text-left text-[12px] text-gray-200 px-3 py-2 rounded-xl transition hover:brightness-150 hover:translate-x-0.5" style={{ background: r.accion === 'responder' && r.respuesta === o ? 'rgba(16,185,129,0.22)' : 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}>
                 {o}{p.sugerida === o && <span className="text-[10px] text-[#7f8a9c]"> · sugerida</span>}</button>))}</div>
             <textarea key={p.id} value={r.accion === 'responder' ? r.respuesta : ''} onChange={e => poner(p, { accion: 'responder', respuesta: e.target.value })} rows={3} aria-label={`Respuesta: ${p.pregunta}`} placeholder="O escribe otra respuesta" className="w-full mt-2 text-[12px] text-gray-100 px-3 py-2 rounded-lg bg-white/5 border border-white/10 outline-none" />
-            {conversando[p.id] && (
-              <div className="mt-3 rounded-xl p-3" style={{ background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(129,140,248,0.3)' }}>
-                <div className="space-y-2 overflow-y-auto" style={{ maxHeight: '26vh' }} ref={el => { if (el) el.scrollTop = el.scrollHeight }}>
-                  {!(charlas[p.id]?.length) && <p className="text-[11px] text-[#94a3b8]">Pregunta lo que no esté claro, pide opciones o cuenta tu idea. La IA ya conoce la spec y esta pregunta.</p>}
-                  {(charlas[p.id] ?? []).map((t, i) => (
-                    <div key={i} className={`flex ${t.role === 'user' ? 'justify-end' : ''}`}>
-                      <div className="max-w-[88%] rounded-xl px-3 py-2 text-[12px] text-gray-100 whitespace-pre-wrap break-words" style={{ background: t.role === 'user' ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.7)' }}>
-                        {t.content}
-                        {t.propuesta && (
-                          <div className="mt-2 rounded-lg p-2" style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)' }}>
-                            <p className="text-[12px] text-emerald-100">{t.propuesta}</p>
-                            <button onClick={() => poner(p, { accion: 'responder', respuesta: t.propuesta! })} className={`${boton} mt-2`}>{r.accion === 'responder' && r.respuesta === t.propuesta ? 'Usada como respuesta ✓' : 'Usar como respuesta'}</button>
-                          </div>)}
-                      </div>
-                    </div>))}
-                  {pensando === p.id && <p className="flex items-center gap-2 text-[11px] text-indigo-300"><Loader2 size={12} className="animate-spin" /> Pensando…</p>}
-                </div>
-                <div className="flex items-end gap-2 mt-2">
-                  <textarea autoFocus value={mensaje} onChange={e => setMensaje(e.target.value)} rows={2} aria-label="Mensaje para la IA" placeholder="Escribe aquí (Enter envía)"
-                    onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void conversar(p) } }} className="flex-1 text-[12px] text-gray-100 px-3 py-2 rounded-lg bg-white/5 border border-white/10 outline-none" />
-                  <button onClick={() => void conversar(p)} disabled={!mensaje.trim() || !!pensando} aria-label="Enviar" className={naranja} style={{ background: '#6366f1' }}><Send size={14} /></button>
-                </div>
-              </div>)}
             <div className="flex flex-wrap items-center gap-2 mt-3">
               <button onClick={() => { setConversando(c => ({ ...c, [p.id]: !c[p.id] })); setMensaje('') }} aria-expanded={!!conversando[p.id]} className={`${boton} flex items-center gap-1.5`} style={conversando[p.id] ? { borderColor: '#818cf8' } : undefined}><MessageCircle size={13} /> Conversar con la IA</button>
               <button onClick={() => avanzar(p, { accion: 'asumir' })} className={boton} style={r.accion === 'asumir' ? { borderColor: '#818cf8' } : undefined}>Asúmelo</button>
@@ -162,6 +150,37 @@ export default function RevisionSpec({ base, editable, onPropuesta }: { base: st
               <ul className="list-disc pl-4 mt-1">{rev.paraCliente.map(q => <li key={q}>{q}</li>)}</ul>
             </div>)}
           {editable && <button onClick={() => { setAbierta(false); void lanzar() }} className="mt-4 text-[11px] text-indigo-300 underline transition hover:text-indigo-100">Revisar la spec de nuevo</button>}
+          </div>
+          {chat && p && r && (
+            <div className="flex-1 min-h-0 flex flex-col p-4 border-t md:border-t-0 md:border-l border-white/10" style={{ background: 'rgba(99,102,241,0.08)' }}>
+              <div className="flex items-center gap-2 mb-2">
+                <MessageCircle size={14} className="text-indigo-300" />
+                <p className="flex-1 text-[12px] font-semibold text-gray-100">Conversación sobre esta pregunta</p>
+                <button onClick={() => setConversando(c => ({ ...c, [p.id]: false }))} className={boton}>Cerrar chat</button>
+              </div>
+              <div ref={listaRef} className="relative flex-1 min-h-0 overflow-y-auto space-y-2 pr-1">
+                {!(charlas[p.id]?.length) && <p className="text-[11px] text-[#94a3b8]">Pregunta lo que no esté claro, pide opciones o cuenta tu idea. La IA ya conoce la spec y esta pregunta.</p>}
+                {(charlas[p.id] ?? []).map((t, i) => (
+                  <div key={i} className={`flex ${t.role === 'user' ? 'justify-end' : ''}`}>
+                    <div className="max-w-[92%] rounded-xl px-3 py-2 text-[12px] leading-relaxed text-gray-100 whitespace-pre-wrap break-words" style={{ background: t.role === 'user' ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.7)' }}>
+                      {t.content}
+                      {t.propuesta && (
+                        <div className="mt-2 rounded-lg p-2" style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)' }}>
+                          <p className="text-[10px] uppercase tracking-wide text-emerald-300 mb-0.5">Propuesta</p>
+                          <p className="text-[12px] text-emerald-100">{t.propuesta}</p>
+                          <button onClick={() => poner(p, { accion: 'responder', respuesta: t.propuesta! })} className={`${boton} mt-2`}>{r.accion === 'responder' && r.respuesta === t.propuesta ? 'Usada como respuesta ✓' : 'Usar como respuesta'}</button>
+                        </div>)}
+                    </div>
+                  </div>))}
+                {pensando === p.id && <p className="flex items-center gap-2 text-[11px] text-indigo-300"><Loader2 size={12} className="animate-spin" /> Pensando…</p>}
+              </div>
+              {error && <p role="alert" className="text-[11px] text-red-300 mt-1">{error}</p>}
+              <div className="flex items-end gap-2 mt-2">
+                <textarea autoFocus value={mensaje} onChange={e => setMensaje(e.target.value)} rows={2} aria-label="Mensaje para la IA" placeholder="Escribe aquí (Enter envía)"
+                  onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void conversar(p) } }} className="flex-1 text-[12px] text-gray-100 px-3 py-2 rounded-lg bg-white/5 border border-white/10 outline-none" />
+                <button onClick={() => void conversar(p)} disabled={!mensaje.trim() || !!pensando} aria-label="Enviar" className={naranja} style={{ background: '#6366f1' }}><Send size={14} /></button>
+              </div>
+            </div>)}
         </div>
       </div>)}
   </>, document.body)
