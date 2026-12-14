@@ -93,6 +93,7 @@ export default function ProyectosView({ initialProyectoId, initialArtefacto, abr
   }, [])
   const [nueva, setNueva] = useState(false)
   const [vista, setVista] = useState<string>('asistente')
+  const [barraFases, setBarraFases] = useState(false) // la barra de fases arranca oculta; la abre la pastilla del bloque
   const [fasesRes, setFasesRes] = useState<FasesRes | null>(null)
   // Cuántos avisos abiertos tiene el proyecto (la insignia del botón «Resumen»)
   useEffect(() => {
@@ -366,7 +367,8 @@ export default function ProyectosView({ initialProyectoId, initialArtefacto, abr
                 <h2 className="text-[12px] font-bold text-gray-100 truncate">{proyecto?.nombre ?? det?.proyecto.nombre ?? '…'}</h2>
                 {(() => {
                   const f = vista !== 'asistente' && !tabVista ? fasesRes?.fases?.find(x => x.clave === vista) : null
-                  if (!f) return null
+                  if (!f) return (
+                    <button onClick={() => setBarraFases(v => !v)} aria-expanded={barraFases} title={barraFases ? 'Ocultar las fases' : 'Ver las fases'} className="text-[9px] font-semibold uppercase tracking-[0.08em] px-1.5 py-px rounded-md flex-shrink-0 text-[#9ca3af] hover:text-white" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}>Fases {barraFases ? '▴' : '▾'}</button>)
                   const est = !fasesRes?.iniciado ? 'Sin iniciar' : f.estado === 'HECHA' ? 'Hecha' : f.estado === 'ACTUAL' ? 'Fase actual' : f.estado === 'CERRADA' ? 'Cerrada: oportunidad perdida' : 'Pendiente'
                   const col = f.estado === 'HECHA' ? '#6ee7b7' : f.estado === 'ACTUAL' ? '#a5b4fc' : f.estado === 'CERRADA' ? '#fca5a5' : '#9ca3af'
                   const [tono, bg, bd] = f.bloque === 'PREVENTA' ? ['#fdba74', 'rgba(249,115,22,0.12)', 'rgba(249,115,22,0.3)'] : f.bloque === 'DEFINICION' ? ['#a5b4fc', 'rgba(99,102,241,0.12)', 'rgba(99,102,241,0.3)'] : ['#6ee7b7', 'rgba(16,185,129,0.12)', 'rgba(16,185,129,0.3)']
@@ -374,8 +376,8 @@ export default function ProyectosView({ initialProyectoId, initialArtefacto, abr
                     <>
                       <span aria-hidden className="text-gray-600 flex-shrink-0">/</span>
                       <span title={f.objetivo} className="text-[12px] font-semibold flex-shrink-0" style={{ color: '#fdba74' }}>{f.numero}. {f.nombre}</span>
-                      <span className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.08em] px-1.5 py-px rounded-md flex-shrink-0" style={{ background: bg, color: tono, border: '1px solid ' + bd }}>
-                        <span className="w-1.5 h-1.5 rounded-full" style={{ background: tono }} />{ETIQUETA_BLOQUE[f.bloque] ?? f.bloque}</span>
+                      <button onClick={() => setBarraFases(v => !v)} aria-expanded={barraFases} title={barraFases ? 'Ocultar las fases' : 'Ver las fases'} className="flex items-center gap-1.5 text-[9px] font-semibold uppercase tracking-[0.08em] px-1.5 py-px rounded-md flex-shrink-0 cursor-pointer hover:brightness-125" style={{ background: bg, color: tono, border: '1px solid ' + bd }}>
+                        <span className="w-1.5 h-1.5 rounded-full" style={{ background: tono }} />{ETIQUETA_BLOQUE[f.bloque] ?? f.bloque}<span aria-hidden>{barraFases ? '▴' : '▾'}</span></button>
                       {f.estado !== 'ACTUAL' && <span className="text-[9px] px-1.5 py-px rounded-full flex-shrink-0" style={{ background: 'rgba(255,255,255,0.06)', color: col }}>{est}</span>}
                     </>)
                 })()}
@@ -385,7 +387,7 @@ export default function ProyectosView({ initialProyectoId, initialArtefacto, abr
                 <span className="flex-1" />
               </div>
               {/* Una pestaña por fase: el asistente (sesiones de IA) y las 14 fases del proyecto */}
-              <div className="flex items-center gap-1 px-4 py-1.5 overflow-x-auto border-t border-white/5">
+              <div className={`${barraFases ? 'flex' : 'hidden'} items-center gap-1 px-4 py-1.5 overflow-x-auto border-t border-white/5`}>
                 {!fasesRes && <Loader2 size={12} className="animate-spin text-[#7f8a9c] mx-2" />}
                 {(fasesRes?.fases ?? []).map((f, i, todas) => {
                   const activa = vista === f.clave
@@ -394,7 +396,7 @@ export default function ProyectosView({ initialProyectoId, initialArtefacto, abr
                   return (
                     <span key={f.clave} className="flex items-center gap-1 flex-shrink-0">
                       
-                      <button onClick={() => setVista(f.clave)} title={f.objetivo} className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] transition-colors"
+                      <button onClick={() => { setVista(f.clave); setBarraFases(false) }} title={f.objetivo} className="flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] transition-colors"
                         style={activa ? { background: 'rgba(99,102,241,0.25)', border: '1px solid rgba(99,102,241,0.55)', color: '#fff' } : { background: f.estado === 'ACTUAL' && fasesRes?.iniciado ? 'rgba(99,102,241,0.1)' : 'rgba(255,255,255,0.03)', border: f.estado === 'ACTUAL' && fasesRes?.iniciado ? '1px solid rgba(99,102,241,0.35)' : '1px solid rgba(255,255,255,0.06)', color }}>
                         {fasesRes?.iniciado && f.estado === 'HECHA' ? <Check size={10} /> : <span className="text-[10px] opacity-70">{f.numero}</span>}
                         {f.nombre}
