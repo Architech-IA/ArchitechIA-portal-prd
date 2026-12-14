@@ -74,7 +74,7 @@ p{margin:.5em 0}ul{list-style:disc;padding-left:1.5rem;margin:.5em 0}ol{list-sty
 blockquote{border-left:3px solid #94a3b8;margin:.8em 0;padding:.1em 1em;color:#475569}
 code{background:#f1f5f9;border-radius:4px;padding:.1em .35em;font-size:.9em}
 hr{border:0;border-top:1px solid #cbd5e1;margin:1.4em 0}a{color:#2563eb;text-decoration:underline}
-table{border-collapse:collapse;width:100%;margin:.9em 0}th,td{border:1px solid #cbd5e1;padding:6px 10px;vertical-align:top;text-align:left}th{background:#f1f5f9;font-weight:700}`
+table{border-collapse:collapse;width:100%;margin:.9em 0}th,td{border:1px solid #cbd5e1;padding:6px 10px;vertical-align:top;text-align:left}th{background:#f1f5f9;font-weight:700}p,li{text-align:justify;hyphens:auto}td p,td li{text-align:left}`
 
 /** Imprime solo el documento (no todo el portal) para guardarlo como PDF con el formato que se ve. */
 export function imprimir(titulo: string, html: string) {
@@ -275,6 +275,7 @@ export default function PanelRico({ proyectoId, fase, clave, valor, onCambio, so
 .doc-rico h2{font-size:19px;font-weight:700;margin:1.6em 0 .5em;color:#1b2845;text-transform:uppercase;letter-spacing:.01em}
 .doc-rico h3{font-size:15px;font-weight:700;margin:1.2em 0 .3em;color:#e84b1a;text-transform:uppercase}
 .doc-rico p{margin:.5em 0}.doc-rico ul{list-style:disc;padding-left:1.5rem;margin:.5em 0}.doc-rico ol{list-style:decimal;padding-left:1.5rem;margin:.5em 0}
+.doc-rico p,.doc-rico li{text-align:justify;hyphens:auto}.doc-rico td p,.doc-rico td li,.doc-rico th p{text-align:left;hyphens:manual}
 .doc-rico li::marker{color:#e84b1a}
 .doc-rico blockquote{border-left:3px solid #e84b1a;margin:.8em 0;padding:.1em 1em;color:#475569}
 .doc-rico code{background:#fdefe8;border-radius:4px;padding:.1em .35em;font-size:.9em}
