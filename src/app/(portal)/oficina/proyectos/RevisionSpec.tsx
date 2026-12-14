@@ -102,7 +102,7 @@ export default function RevisionSpec({ base, editable, onPropuesta }: { base: st
     </div>
     {abierta && !trabajando && (
       <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' }} onClick={e => { if (e.target === e.currentTarget) setAbierta(false) }}>
-        <div role="dialog" aria-label="Datos que faltan en la spec" className="w-full max-w-xl max-h-[90vh] overflow-y-auto p-5" style={{ background: 'rgba(15,23,42,0.55)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 24, backdropFilter: 'blur(40px) saturate(180%)', WebkitBackdropFilter: 'blur(40px) saturate(180%)', boxShadow: '0 8px 64px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08)' }}>
+        <div role="dialog" aria-label="Datos que faltan en la spec" className="w-full max-w-2xl max-h-[92vh] overflow-y-auto p-5" style={{ background: 'rgba(15,23,42,0.55)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 24, backdropFilter: 'blur(40px) saturate(180%)', WebkitBackdropFilter: 'blur(40px) saturate(180%)', boxShadow: '0 8px 64px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08)' }}>
           <div className="flex items-center gap-2">
             <p className="text-[11px] text-[#94a3b8] flex-1">{p ? `Pregunta ${paso + 1} de ${total} · ${p.tipo === 'negocio' ? 'Del negocio' : 'Decisión'}` : 'Revisión de la spec'}</p>
             <button onClick={() => setAbierta(false)} aria-label="Cerrar" className="text-[#94a3b8] p-1 rounded-lg transition hover:bg-white/10 hover:text-gray-100"><X size={16} /></button>
@@ -118,7 +118,7 @@ export default function RevisionSpec({ base, editable, onPropuesta }: { base: st
             <textarea key={p.id} value={r.accion === 'responder' ? r.respuesta : ''} onChange={e => poner(p, { accion: 'responder', respuesta: e.target.value })} rows={3} aria-label={`Respuesta: ${p.pregunta}`} placeholder="O escribe otra respuesta" className="w-full mt-2 text-[12px] text-gray-100 px-3 py-2 rounded-lg bg-white/5 border border-white/10 outline-none" />
             {conversando[p.id] && (
               <div className="mt-3 rounded-xl p-3" style={{ background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(129,140,248,0.3)' }}>
-                <div className="space-y-2 overflow-y-auto" style={{ maxHeight: '30vh' }} ref={el => { if (el) el.scrollTop = el.scrollHeight }}>
+                <div className="space-y-2 overflow-y-auto" style={{ maxHeight: '26vh' }} ref={el => { if (el) el.scrollTop = el.scrollHeight }}>
                   {!(charlas[p.id]?.length) && <p className="text-[11px] text-[#94a3b8]">Pregunta lo que no esté claro, pide opciones o cuenta tu idea. La IA ya conoce la spec y esta pregunta.</p>}
                   {(charlas[p.id] ?? []).map((t, i) => (
                     <div key={i} className={`flex ${t.role === 'user' ? 'justify-end' : ''}`}>
