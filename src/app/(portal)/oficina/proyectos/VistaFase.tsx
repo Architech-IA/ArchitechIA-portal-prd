@@ -29,10 +29,6 @@ const ICONO: Record<string, typeof Folder> = {
 const artefactoDe = (href: string): TabKey | null => { const m = href.match(/^\/solutions\/pilots\/[^/?]+\?seccion=([\w-]+)/); return m && m[1] in TITULO_DE_TAB ? (m[1] as TabKey) : null }
 const externo = (href: string) => /^\/(leads|proposals|meetings)\b/.test(href)
 
-const ACCION_HISTORIAL: Record<string, string> = {
-  INICIO: 'Inició el motor de fases', AVANCE: 'Avanzó de fase', RETROCESO: 'Volvió a una fase anterior', SINCRONIZADO: 'Fase ajustada por el lead',
-  VENTA_CONFIRMADA: 'Venta confirmada: pasa a ejecución', VENTA_PERDIDA: 'Oportunidad perdida', COMPLETADO: 'Proyecto completado',
-}
 function Seccion({ titulo, derecha, children, llenar }: { titulo: string; derecha?: React.ReactNode; children: React.ReactNode; llenar?: boolean }) {
   return (
     <section className={`rounded-xl ${llenar ? 'flex-1 flex flex-col overflow-hidden min-h-[280px]' : ''}`} style={{ background: 'rgba(255,255,255,0.025)', border: '1px solid rgba(255,255,255,0.06)' }}>
@@ -238,20 +234,6 @@ export default function VistaFase({ onIniciarActividad, onNuevaGeneral, creandoG
       </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 items-start">
-        <div className="space-y-4">
-          {(data.historial ?? []).some(h => h.fase === fase.clave) && (
-            <Seccion titulo="Historial de esta fase">
-              <div className="space-y-1">
-                {(data.historial ?? []).filter(h => h.fase === fase.clave).map((h, i) => (
-                  <div key={i} className="text-[11px] text-[#9ca3af] rounded px-2.5 py-1.5" style={{ background: 'rgba(255,255,255,0.03)' }}>
-                    <span className="text-gray-300">{ACCION_HISTORIAL[h.accion] ?? h.accion}</span> · {h.usuarioNombre ?? 'Sistema'} · {hace(h.createdAt)}{h.nota ? <> — <i>{h.nota}</i></> : null}
-                  </div>))}
-              </div>
-            </Seccion>)}
-        </div>
-
-      </div>
       {/* Aprobar la fase: barra transversal bajo los cuatro paneles */}
       {puede && !esResultado && (
         <div className="space-y-2">

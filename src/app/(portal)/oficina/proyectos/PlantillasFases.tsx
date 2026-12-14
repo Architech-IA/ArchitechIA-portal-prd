@@ -20,7 +20,11 @@ interface FaseEd { clave: string; numero: number; bloque: string; nombre: string
 interface Plantilla { codigo: string; nombre: string; modificada: boolean; version: number; actualizadoPor: string | null; actualizadoEn: string | null; efectiva: FaseEd[]; base: FaseEd[] }
 interface Catalogo { rolesFicha: string[]; formatosManuales: string[]; aprobadores: string[]; tiposVerificacion: string[]; tiposSesion: string[]; artefactos: string[]; estadosPropuesta: string[]; documentos: string[]; areas: string[]; tiposTarea: string[]; prioridades: string[] }
 interface Datos { puedeEditar: boolean; catalogo: Catalogo; plantillas: Plantilla[] }
-interface Hist { id: string; version: number; nota: string | null; usuario: string | null; en: string; fasesEditadas: number }
+interface Hist { id: string; version: number; nota: string | null; usuario: string | null; en: string; fasesEditadas: number; tipo?: 'proyecto'; proyecto?: string; fase?: string; accion?: string }
+const ACCION_HISTORIAL: Record<string, string> = {
+  INICIO: 'Inició el motor de fases', AVANCE: 'Avanzó de fase', RETROCESO: 'Volvió a una fase anterior', SINCRONIZADO: 'Fase ajustada por el lead',
+  VENTA_CONFIRMADA: 'Venta confirmada: pasa a ejecución', VENTA_PERDIDA: 'Oportunidad perdida', COMPLETADO: 'Proyecto completado',
+}
 
 const APROBADOR: Record<string, string> = { COMERCIAL: 'Responsable comercial', LIDER_PREVENTA: 'Líder de preventa', LIDER_TECNICO: 'Líder técnico', DIRECCION: 'Dirección', LIDER_PROYECTO: 'Líder de proyecto', CLIENTE: 'El cliente', DUENO: 'Dueño de la iniciativa' }
 const VERIF: Record<string, string> = {
@@ -231,6 +235,7 @@ export default function PlantillasFases({ onCerrar, onCambio, inicial }: { onCer
     } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo restaurar') } finally { setGuardando(false) }
   }
 
+  const [filtroHist, setFiltroHist] = useState('')
   async function abrirHistorial() {
     setVerHist(o => !o)
     if (!hist) { try { setHist(await api<Hist[]>(`/api/fases/plantillas/${codigo}/historial`)) } catch { setHist([]) } }
@@ -417,14 +422,24 @@ export default function PlantillasFases({ onCerrar, onCambio, inicial }: { onCer
             <div className="flex-1 min-w-0 overflow-y-auto p-5 space-y-5">
               {verHist && (
                 <div className="rounded-xl p-3 space-y-1.5" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)' }}>
-                  <p className={etiqueta}>Historial de cambios</p>
+                  <div className="flex items-center gap-2"><p className={`${etiqueta} flex-1`}>Historial</p>
+                    <select value={filtroHist} onChange={e => setFiltroHist(e.target.value)} aria-label="Filtrar el historial" className="text-[11px] rounded-lg px-2 py-1 bg-[#0f172a] text-gray-300 border border-white/10">
+                      <option value="">Todo</option><option value="*plantilla">Cambios de la plantilla</option>
+                      {[...new Set((hist ?? []).flatMap(h => h.proyecto ? [h.proyecto] : []))].sort().map(n => <option key={n} value={n}>{n}</option>)}
+                    </select></div>
                   {!hist && <Loader2 size={13} className="animate-spin text-[#7f8a9c]" />}
-                  {hist && hist.length === 0 && <p className="text-[11px] text-[#7f8a9c]">Todavía no hay cambios guardados.</p>}
-                  {(hist ?? []).map(h => (
+                  {hist && hist.length === 0 && <p className="text-[11px] text-[#7f8a9c]">Todavía no hay movimientos.</p>}
+                  <div className="max-h-64 overflow-y-auto space-y-1.5">
+                  {(hist ?? []).filter(h => !filtroHist || (filtroHist === '*plantilla' ? !h.tipo : h.proyecto === filtroHist)).sort((a, b) => Date.parse(b.en) - Date.parse(a.en)).map(h => h.tipo === 'proyecto' ? (
+                    <div key={h.id} className="flex items-start gap-2 text-[11px] text-gray-400">
+                      <span className="text-[#7f8a9c] w-8 flex-shrink-0">·</span>
+                      <span className="flex-1"><span className="text-gray-200">{h.proyecto}</span> · {cat && plantilla?.efectiva.find(f => f.clave === h.fase)?.nombre} · {ACCION_HISTORIAL[h.accion ?? ''] ?? h.accion} · {h.usuario ?? 'Sistema'} · {hace(h.en)}{h.nota ? <> — <i>{h.nota}</i></> : null}</span>
+                    </div>) : (
                     <div key={h.id} className="flex items-center gap-2 text-[11px] text-gray-300">
                       <span className="text-[#7f8a9c] w-8">v{h.version}</span><span className="flex-1 truncate">{h.nota ?? `${h.fasesEditadas} fase(s) con ajustes`} · {h.usuario ?? '—'} · {hace(h.en)}</span>
                       {editable && <button disabled={dis} onClick={() => void restaurar({ historialId: h.id }, `Se restaura la versión ${h.version} y se actualizan los proyectos en marcha. ¿Continuar?`)} className="text-indigo-300 hover:text-indigo-200 disabled:opacity-40">Restaurar</button>}
                     </div>))}
+                  </div>
                 </div>)}
 
               {fase && cat && (
