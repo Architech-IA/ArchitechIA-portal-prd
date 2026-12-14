@@ -94,9 +94,9 @@ export default function EntregablesDeFase({ proyectoId, fase, editable, onCambio
           className={`rounded-lg px-3 py-2 empty:hidden transition-colors ${abrir ? 'cursor-pointer hover:brightness-125' : ''}`} role={abrir ? 'button' : undefined} tabIndex={abrir ? 0 : undefined}
           onKeyDown={abrir ? ev => { if (ev.key === 'Enter' && ev.target === ev.currentTarget) abrir() } : undefined} style={{ background: r.ok ? 'rgba(16,185,129,0.08)' : 'rgba(255,255,255,0.04)', border: `1px solid ${r.ok ? 'rgba(16,185,129,0.25)' : 'rgba(255,255,255,0.06)'}` }}>
           {/* Dentro de una actividad, un documento muestra solo su botón */}
-          {!(embebido && (r.tipo === 'documento_fase' || (r.manual && r.ok && !r.evidencia))) && <div className="flex items-start gap-2">
+          {!(embebido && (r.tipo === 'documento_fase' || (r.manual && r.ok && !r.evidencia))) && <div className={`flex items-start gap-2 ${embebido ? 'flex-wrap' : ''}`}>
             {r.ok ? <Check size={14} className="text-emerald-400 mt-0.5 flex-shrink-0" /> : <Circle size={14} className="text-[#6b7280] mt-0.5 flex-shrink-0" />}
-            <div className="min-w-0 flex-1">
+            <div className={`min-w-0 flex-1 ${embebido ? 'basis-[calc(100%-30px)]' : ''}`}>
               {!embebido && <p className="text-[12px] text-gray-100 leading-snug">{r.titulo}{!compacto && <span className="ml-1 text-[9px] px-1.5 py-0.5 rounded-full align-middle" style={{ background: 'rgba(99,102,241,0.18)', color: '#a5b4fc' }} title="Formato en el que se espera este entregable">{FORMATO[r.formato] ?? r.formato}</span>}</p>}
               {embebido && !r.ok && !cerrada && <p className="text-[9px] uppercase tracking-wide text-[#7f8a9c] mb-0.5">Qué debe quedar</p>}
               {!compacto && !(embebido && r.manual && r.ok) && !(embebido && !r.ok && r.detalle.startsWith('Falta cerrar')) && <p className="text-[10px] mt-0.5" style={{ color: r.ok ? '#6ee7b7' : cerrada ? '#9ca3af' : '#fcd34d' }}>{/reunion/i.test(r.clave) && !r.ok ? 'Falta registrar la reunión: elige una con el botón «Asignar o crear reunión».' : r.detalle}{r.manual && r.ok && r.por ? ` · ${r.por}${r.en ? ` · ${fechaCorta(r.en)}` : ''}` : ''}</p>}
@@ -106,7 +106,7 @@ export default function EntregablesDeFase({ proyectoId, fase, editable, onCambio
               {r.manual && r.ok && r.evidencia && <p className="text-[10px] text-gray-300 mt-0.5 break-words">{/\/meetings\?m=/.test(r.evidencia) ? <button type="button" onClick={() => setReunionAbierta(idReunion(r.evidencia))} className="text-indigo-300 underline">Abrir la reunión asignada</button> : <>Evidencia: {/^(https?:\/\/|\/api\/)/.test(r.evidencia) ? <a href={r.evidencia} target="_blank" rel="noreferrer" className="text-indigo-300 underline">{r.evidencia}</a> : r.evidencia}</>}</p>}
             </div>
             {!compacto && r.tipo.startsWith('ficha') && onAbrirFicha && <button onClick={onAbrirFicha} className="flex items-center gap-1 text-[10px] text-indigo-300 hover:text-indigo-200 flex-shrink-0"><ExternalLink size={10} /> Abrir ficha</button>}
-            {!compacto && r.artefacto && onAbrirArtefacto && <button onClick={() => onAbrirArtefacto(r.artefacto as TabKey)} className="flex items-center gap-1 text-[10px] text-indigo-300 hover:text-indigo-200 flex-shrink-0"><ExternalLink size={10} /> {r.clave === 'esbozo_arquitectura' ? 'Diagrama' : 'Abrir'}</button>}
+            {!compacto && r.artefacto && onAbrirArtefacto && <button onClick={() => onAbrirArtefacto(r.artefacto as TabKey)} className={`${embebido ? 'ml-[22px] ' : ''}flex items-center gap-1 text-[10px] text-indigo-300 hover:text-indigo-200 flex-shrink-0`}><ExternalLink size={10} /> {r.clave === 'esbozo_arquitectura' ? 'Diagrama' : 'Abrir'}</button>}
             {!compacto && r.clave === 'esbozo_arquitectura' && onAbrirArtefacto && <button onClick={() => onAbrirArtefacto('diseno')} className="flex items-center gap-1 text-[10px] text-indigo-300 hover:text-indigo-200 flex-shrink-0"><ExternalLink size={10} /> Modelo de datos</button>}
           </div>}
           {r.tipo === 'documento_fase' && (
