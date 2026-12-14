@@ -2,11 +2,12 @@
 
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Loader2, ListChecks, Copy, X } from 'lucide-react'
+import { Loader2, ListChecks, Copy, X, MessageCircle, Send } from 'lucide-react'
 import { api, post } from './api'
 
 interface Pregunta { id: string; tipo: 'negocio' | 'decision'; pregunta: string; porque: string; sugerida: string; opciones: string[] }
 interface Revision { estado: 'sin_revisar' | 'revisando' | 'preguntas' | 'completando' | 'lista' | 'error'; preguntas?: Pregunta[]; paraCliente?: string[]; error?: string }
+interface Turno { role: 'user' | 'assistant'; content: string; propuesta?: string }
 type Resp = { accion: 'responder' | 'asumir' | 'cliente'; respuesta: string }
 
 /** Revisión de la spec «como si hubiera que construirla»: huecos, respuestas todas juntas y spec completada como propuesta. */
@@ -14,6 +15,10 @@ export default function RevisionSpec({ base, editable, onPropuesta }: { base: st
   const [rev, setRev] = useState<Revision | null>(null)
   const [abierta, setAbierta] = useState(false)
   const [paso, setPaso] = useState(0)
+  const [charlas, setCharlas] = useState<Record<string, Turno[]>>({})
+  const [conversando, setConversando] = useState<Record<string, boolean>>({})
+  const [mensaje, setMensaje] = useState('')
+  const [pensando, setPensando] = useState('')
   const [resp, setResp] = useState<Record<string, Resp>>({})
   const [error, setError] = useState('')
   const url = `${base}/revision`
@@ -27,6 +32,9 @@ export default function RevisionSpec({ base, editable, onPropuesta }: { base: st
     window.addEventListener('keydown', t); return () => window.removeEventListener('keydown', t)
   }, [])
 
+  useEffect(() => { try { const g = localStorage.getItem(`${url}:charlas`); if (g) setCharlas(JSON.parse(g)) } catch { /* sin almacenamiento */ } }, [url])
+  useEffect(() => { try { if (Object.keys(charlas).length) localStorage.setItem(`${url}:charlas`, JSON.stringify(charlas)) } catch { /* sin almacenamiento */ } }, [url, charlas])
+
   const cargar = useCallback(async () => {
     try { setRev(await api<Revision>(url)) } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo consultar la revisión') }
   }, [url])
@@ -38,12 +46,26 @@ export default function RevisionSpec({ base, editable, onPropuesta }: { base: st
   }, [trabajando, url, onPropuesta])
 
   async function lanzar() {
-    setError(''); setResp({}); setPaso(0)
-    try { localStorage.removeItem(url) } catch { /* sin almacenamiento */ }
+    setError(''); setResp({}); setPaso(0); setCharlas({}); setConversando({})
+    try { localStorage.removeItem(url); localStorage.removeItem(`${url}:charlas`) } catch { /* sin almacenamiento */ }
     try { setRev(await post<Revision>(url, {})) } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo lanzar') }
   }
   const de = (p: Pregunta): Resp => resp[p.id] ?? { accion: 'responder', respuesta: '' }
   const poner = (p: Pregunta, c: Partial<Resp>) => setResp(r => ({ ...r, [p.id]: { ...de(p), ...c } }))
+  async function conversar(q: Pregunta) {
+    const texto = mensaje.trim()
+    if (!texto || pensando) return
+    const antes = charlas[q.id] ?? []
+    const historial: Turno[] = [...antes, { role: 'user', content: texto }]
+    setCharlas(c => ({ ...c, [q.id]: historial })); setMensaje(''); setError(''); setPensando(q.id)
+    try {
+      const r = await post<{ mensaje: string; propuesta: string }>(`${url}/conversar`, { preguntaId: q.id, historial: historial.map(t => ({ role: t.role, content: t.propuesta ? `${t.content}\nPropuesta: ${t.propuesta}` : t.content })) })
+      setCharlas(c => ({ ...c, [q.id]: [...historial, { role: 'assistant', content: r.mensaje, propuesta: r.propuesta || undefined }] }))
+    } catch (e) {
+      // El mensaje vuelve a la caja para reintentar.
+      setCharlas(c => ({ ...c, [q.id]: antes })); setMensaje(texto); setError(e instanceof Error ? e.message : 'La IA no respondió')
+    } finally { setPensando('') }
+  }
   async function enviar() {
     setError('')
     try {
@@ -94,7 +116,31 @@ export default function RevisionSpec({ base, editable, onPropuesta }: { base: st
               <button key={o} onClick={() => avanzar(p, { accion: 'responder', respuesta: o })} className="w-full text-left text-[12px] text-gray-200 px-3 py-2 rounded-xl transition hover:brightness-150 hover:translate-x-0.5" style={{ background: r.accion === 'responder' && r.respuesta === o ? 'rgba(16,185,129,0.22)' : 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}>
                 {o}{p.sugerida === o && <span className="text-[10px] text-[#7f8a9c]"> · sugerida</span>}</button>))}</div>
             <textarea key={p.id} value={r.accion === 'responder' ? r.respuesta : ''} onChange={e => poner(p, { accion: 'responder', respuesta: e.target.value })} rows={3} aria-label={`Respuesta: ${p.pregunta}`} placeholder="O escribe otra respuesta" className="w-full mt-2 text-[12px] text-gray-100 px-3 py-2 rounded-lg bg-white/5 border border-white/10 outline-none" />
+            {conversando[p.id] && (
+              <div className="mt-3 rounded-xl p-3" style={{ background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(129,140,248,0.3)' }}>
+                <div className="space-y-2 overflow-y-auto" style={{ maxHeight: '30vh' }} ref={el => { if (el) el.scrollTop = el.scrollHeight }}>
+                  {!(charlas[p.id]?.length) && <p className="text-[11px] text-[#94a3b8]">Pregunta lo que no esté claro, pide opciones o cuenta tu idea. La IA ya conoce la spec y esta pregunta.</p>}
+                  {(charlas[p.id] ?? []).map((t, i) => (
+                    <div key={i} className={`flex ${t.role === 'user' ? 'justify-end' : ''}`}>
+                      <div className="max-w-[88%] rounded-xl px-3 py-2 text-[12px] text-gray-100 whitespace-pre-wrap break-words" style={{ background: t.role === 'user' ? 'rgba(255,255,255,0.1)' : 'rgba(15,23,42,0.7)' }}>
+                        {t.content}
+                        {t.propuesta && (
+                          <div className="mt-2 rounded-lg p-2" style={{ background: 'rgba(16,185,129,0.12)', border: '1px solid rgba(16,185,129,0.3)' }}>
+                            <p className="text-[12px] text-emerald-100">{t.propuesta}</p>
+                            <button onClick={() => poner(p, { accion: 'responder', respuesta: t.propuesta! })} className={`${boton} mt-2`}>{r.accion === 'responder' && r.respuesta === t.propuesta ? 'Usada como respuesta ✓' : 'Usar como respuesta'}</button>
+                          </div>)}
+                      </div>
+                    </div>))}
+                  {pensando === p.id && <p className="flex items-center gap-2 text-[11px] text-indigo-300"><Loader2 size={12} className="animate-spin" /> Pensando…</p>}
+                </div>
+                <div className="flex items-end gap-2 mt-2">
+                  <textarea autoFocus value={mensaje} onChange={e => setMensaje(e.target.value)} rows={2} aria-label="Mensaje para la IA" placeholder="Escribe aquí (Enter envía)"
+                    onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void conversar(p) } }} className="flex-1 text-[12px] text-gray-100 px-3 py-2 rounded-lg bg-white/5 border border-white/10 outline-none" />
+                  <button onClick={() => void conversar(p)} disabled={!mensaje.trim() || !!pensando} aria-label="Enviar" className={naranja} style={{ background: '#6366f1' }}><Send size={14} /></button>
+                </div>
+              </div>)}
             <div className="flex flex-wrap items-center gap-2 mt-3">
+              <button onClick={() => { setConversando(c => ({ ...c, [p.id]: !c[p.id] })); setMensaje('') }} aria-expanded={!!conversando[p.id]} className={`${boton} flex items-center gap-1.5`} style={conversando[p.id] ? { borderColor: '#818cf8' } : undefined}><MessageCircle size={13} /> Conversar con la IA</button>
               <button onClick={() => avanzar(p, { accion: 'asumir' })} className={boton} style={r.accion === 'asumir' ? { borderColor: '#818cf8' } : undefined}>Asúmelo</button>
               <button onClick={() => avanzar(p, { accion: 'cliente' })} className={boton} style={r.accion === 'cliente' ? { borderColor: '#818cf8' } : undefined}>Preguntar al cliente</button>
               <span className="flex-1" />
