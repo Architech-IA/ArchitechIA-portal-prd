@@ -24,7 +24,7 @@ interface Hist { id: string; version: number; nota: string | null; usuario: stri
 
 const APROBADOR: Record<string, string> = { COMERCIAL: 'Responsable comercial', LIDER_PREVENTA: 'Líder de preventa', LIDER_TECNICO: 'Líder técnico', DIRECCION: 'Dirección', LIDER_PROYECTO: 'Líder de proyecto', CLIENTE: 'El cliente', DUENO: 'Dueño de la iniciativa' }
 const VERIF: Record<string, string> = {
-  nota_lead: 'Notas de la fase en el proyecto', reunion_lead: 'Reunión registrada en el lead', documento: 'Documento (PRD, diseño o plan)', arquitectura: 'Diagrama de arquitectura',
+  reunion_lead: 'Reunión registrada en el lead', documento: 'Documento (PRD, diseño o plan)', arquitectura: 'Diagrama de arquitectura',
   propuesta: 'Propuesta del lead', tareas: 'Tareas del backlog', despliegue: 'URL de despliegue registrada', manual: 'Archivo o enlace que aporta una persona', documento_fase: 'Documento que se escribe en el portal',
   lead_registrado: 'Lead registrado en el módulo de leads', ficha_cliente: 'Ficha del cliente completa', ficha_contacto: 'Persona identificada en la ficha del cliente',
 }
@@ -49,7 +49,6 @@ const GRUPOS_RESULTADO: { titulo: string; items: { v: string; t: string; d: stri
     { v: 'manual_archivo', t: 'Archivo suelto (anterior)', d: 'Solo donde ya se usaba; conviene pasarlo a Documento editable', icono: 'archivo' },
   ] },
   { titulo: 'Se comprueba con lo que hay en el portal', items: [
-    { v: 'nota_lead', t: 'Notas de la fase', d: 'Hay una nota escrita en el proyecto' },
     { v: 'documento', t: 'PRD, diseño o plan', d: 'Los documentos propios del proyecto' },
     { v: 'arquitectura', t: 'Diagrama de arquitectura', d: 'Componentes dibujados en el portal' },
     { v: 'propuesta', t: 'Propuesta comercial', d: 'La propuesta del lead en un estado dado' },
@@ -253,7 +252,7 @@ export default function PlantillasFases({ onCerrar, onCambio, inicial }: { onCer
                         const v = r.verifica
                         const tipos = cat.tiposVerificacion.filter(t => t !== 'reunion_lead' || conLead).filter(t => (t !== 'propuesta' && t !== 'lead_registrado' && t !== 'ficha_cliente' && t !== 'ficha_contacto') || comercial)
                         const cambiarV = (p: Partial<Verifica>) => cambiarReq(i, { verifica: { ...v, ...p } })
-                        const nuevoTipo = (t: string) => cambiarReq(i, { ...(t === 'documento_fase' && (!r.ayuda || /notas de la fase/i.test(r.ayuda)) ? { ayuda: 'Escribe el documento en el portal (o pídele un borrador a la IA). Se descarga como Word, PDF, HTML o MD.' } : {}), formato: t === 'manual' ? 'enlace' : AUTO_FORMATO[t] ?? 'enlace', verifica: t === 'documento' ? { tipo: t, clave: 'prd' } : t === 'arquitectura' ? { tipo: t, min: 1 } : t === 'propuesta' ? { tipo: t, estados: ['SENT'] } : t === 'tareas' ? { tipo: t, min: 1, hechas_min: 0, sin_fallidas: false } : t === 'ficha_contacto' ? { tipo: t, rol: 'FIRMANTE' } : { tipo: t } })
+                        const nuevoTipo = (t: string) => cambiarReq(i, { ...(t === 'documento_fase' && (!r.ayuda) ? { ayuda: 'Escribe el documento en el portal (o pídele un borrador a la IA). Se descarga como Word, PDF, HTML o MD.' } : {}), formato: t === 'manual' ? 'enlace' : AUTO_FORMATO[t] ?? 'enlace', verifica: t === 'documento' ? { tipo: t, clave: 'prd' } : t === 'arquitectura' ? { tipo: t, min: 1 } : t === 'propuesta' ? { tipo: t, estados: ['SENT'] } : t === 'tareas' ? { tipo: t, min: 1, hechas_min: 0, sin_fallidas: false } : t === 'ficha_contacto' ? { tipo: t, rol: 'FIRMANTE' } : { tipo: t } })
     return (
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="text-[11px] text-gray-400">Resultado</span>

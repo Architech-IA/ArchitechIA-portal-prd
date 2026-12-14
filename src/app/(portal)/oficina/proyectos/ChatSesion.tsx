@@ -39,7 +39,7 @@ export default function ChatSesion({ proyectoId, sesion, yo, onCambio, onAbrirSe
   // /tasks: menú de actividades de la fase; las elegidas viajan con el mensaje sin reemplazar lo escrito
   const [menu, setMenu] = useState<{ q: string; ini: number; fin: number } | null>(null)
   const [selMenu, setSelMenu] = useState(0)
-  // Menú de comandos: se abre al escribir «/» y reúne /tasks, /backlog, /note y /close
+  // Menú de comandos: se abre al escribir «/» y reúne /tasks, /backlog y /close
   const [cmdMenu, setCmdMenu] = useState<{ q: string; ini: number; fin: number } | null>(null)
   const [selCmd, setSelCmd] = useState(0)
   const [lanzar, setLanzar] = useState<FaseActividadVista[]>([])
@@ -63,7 +63,7 @@ export default function ChatSesion({ proyectoId, sesion, yo, onCambio, onAbrirSe
   }
   const textoActividad = (a: FaseActividadVista) => {
     if (a.tipo !== 'AGENTE') return `Ayúdame a preparar esta actividad de la fase, que hace una persona: «${a.titulo}». Dame un borrador o una guía para llevarla a cabo.`
-    const donde = a.destino === 'ficha' ? 'El resultado va en la ficha del cliente: usa tu herramienta proponer_ficha_cliente (no una nota); yo confirmo los datos.' : a.destino === 'nota' ? 'Cuando tengas el resultado, guárdalo como nota de la fase con tu herramienta de notas; yo la confirmo.' : a.destino === 'documento' && a.entregable ? `El resultado va en el documento «${a.entregable.titulo}» (entregable «${a.entregable.clave}»): redáctalo COMPLETO en Markdown y déjalo con tu herramienta proponer_documento; yo lo reviso y lo acepto.` : a.destino === 'prd' ? 'El resultado va en el PRD: cuando esté listo genero la propuesta con «Proponer PRD» y yo la acepto.' : a.destino ? `El resultado va en el artefacto «${a.destino}»: redáctalo completo para que yo lo lleve ahí.` : ''
+    const donde = a.destino === 'ficha' ? 'El resultado va en la ficha del cliente: usa tu herramienta proponer_ficha_cliente; yo confirmo los datos.' : a.destino === 'documento' && a.entregable ? `El resultado va en el documento «${a.entregable.titulo}» (entregable «${a.entregable.clave}»): redáctalo COMPLETO en Markdown y déjalo con tu herramienta proponer_documento; yo lo reviso y lo acepto.` : a.destino === 'prd' ? 'El resultado va en el PRD: cuando esté listo genero la propuesta con «Proponer PRD» y yo la acepto.' : a.destino ? `El resultado va en el artefacto «${a.destino}»: redáctalo completo para que yo lo lleve ahí.` : ''
     return `Trabajemos esta actividad de la fase: «${a.titulo}».${a.entregable ? ` Produce el entregable «${a.entregable.titulo}». ${donde}` : ''} Empieza con lo que ya sabes del proyecto y dime qué te falta.`
   }
   const [enviando, setEnviando] = useState(false)
@@ -259,24 +259,6 @@ export default function ChatSesion({ proyectoId, sesion, yo, onCambio, onAbrirSe
     finally { setDevOcupado(false) }
   }
   const [prdOcupado, setPrdOcupado] = useState(false)
-  // Borrador de nota para las notas de la fase: la IA lo redacta, la persona lo revisa y recién ahí se agrega.
-  const [notaBorrador, setNotaBorrador] = useState<{ fase: string; titulo: string; texto: string } | null>(null)
-  const [notaOcupada, setNotaOcupada] = useState(false)
-  async function proponerNota() {
-    setNotaOcupada(true); setError(null); setAviso(null)
-    try { setNotaBorrador(await post<{ fase: string; titulo: string; texto: string }>(`${base}/notas/proponer`)) }
-    catch (e) { setError(e instanceof Error ? e.message : 'No se pudo redactar la nota') }
-    finally { setNotaOcupada(false) }
-  }
-  async function guardarNota() {
-    if (!notaBorrador || !notaBorrador.texto.trim()) return
-    setNotaOcupada(true); setError(null)
-    try {
-      await post(`/api/proyectos/${proyectoId}/notas/${notaBorrador.fase}/agregar`, { titulo: notaBorrador.titulo, texto: notaBorrador.texto })
-      setNotaBorrador(null); setAviso('Nota agregada a «Notas de la fase» como una pestaña nueva. Lo que ya estaba no se tocó.'); onCambio()
-    } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo guardar la nota') }
-    finally { setNotaOcupada(false) }
-  }
   // Genera el PRD con esta conversación y lo deja como propuesta en el artefacto: no se aplica hasta que alguien la acepta.
   async function proponerPrd() {
     if (!window.confirm('Se generará un borrador de PRD con esta conversación y el contexto del proyecto. Quedará como PROPUESTA en el artefacto PRD (no cambia nada hasta que alguien la acepte). Puede tardar 1–2 minutos. ¿Continuar?')) return
@@ -305,7 +287,6 @@ export default function ChatSesion({ proyectoId, sesion, yo, onCambio, onAbrirSe
   const comandos = [
     { c: 'tasks', d: 'Elegir actividades de la fase para trabajarlas', ok: !!actividades?.length && !cerrada },
     { c: 'backlog', d: 'Proponer tareas de backlog con esta conversación', ok: hayConv && !esBitacora && !cerrada },
-    { c: 'note', d: 'Redactar una nota para «Notas de la fase»', ok: hayConv && !!sesion.faseClave && !esBitacora && !cerrada && !notaOcupada },
     { c: 'close', d: 'Cerrar la sesión con resumen y propuesta de memoria', ok: !generando && mensajes.length > 0 && !esBitacora && !cerrada },
   ]
   const cmdOpciones = comandos.filter(x => !cmdMenu?.q || x.c.startsWith(cmdMenu.q))
@@ -316,7 +297,6 @@ export default function ChatSesion({ proyectoId, sesion, yo, onCambio, onAbrirSe
     if (x.c === 'tasks') { const nuevo = antes + '/tasks ' + resto; setInput(nuevo); detectarMenu(nuevo, antes.length + 7); setTimeout(() => inputRef.current?.focus(), 0); return }
     setInput((antes + resto).trim())
     if (x.c === 'backlog') setPlan(true)
-    else if (x.c === 'note') void proponerNota()
     else if (x.c === 'close') void cerrar()
   }
   const opciones = tipo === 'KICKOFF' && !cerrada && !generando && ultimo?.rol === 'assistant' && ultimo.estado === 'LISTO' ? opcionesNumeradas(ultimo.contenido) : null
@@ -652,25 +632,6 @@ export default function ChatSesion({ proyectoId, sesion, yo, onCambio, onAbrirSe
                 <button onClick={() => void integrarSprint()} disabled={devOcupado || !devEstado?.existe} title="Une la rama a la rama de integración del sprint; solo un administrador" className="text-[12px] px-3 py-1.5 rounded-lg text-orange-200 border border-orange-500/40 disabled:opacity-40">Integrar en el sprint</button>)}
               <button onClick={() => void subirRama()} disabled={devOcupado || !devEstado?.existe || !(devEstado?.commits?.length)} title="Sube la rama a GitHub; solo un administrador" className="flex items-center gap-1.5 text-[12px] px-4 py-1.5 rounded-lg text-white font-semibold disabled:opacity-40" style={{ background: 'linear-gradient(135deg,#f97316,#ea580c)' }}>
                 {devOcupado ? <Loader2 size={12} className="animate-spin" /> : <GitBranch size={12} />} Subir rama</button>
-            </div>
-          </div>
-        </div>)}
-      {notaBorrador && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60, backdropFilter: 'blur(20px)', padding: 16 }} onClick={() => !notaOcupada && setNotaBorrador(null)}>
-          <div role="dialog" aria-modal="true" onClick={e => e.stopPropagation()} style={{ background: 'rgba(15,23,42,0.72)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 24, backdropFilter: 'blur(40px) saturate(180%)', boxShadow: '0 8px 64px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08)', width: '100%', maxWidth: 640, maxHeight: '90vh', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'linear-gradient(135deg,rgba(249,115,22,0.12),rgba(234,88,12,0.06),rgba(255,255,255,0.03))', padding: '18px 24px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-              <h2 style={{ fontSize: 16, fontWeight: 800, color: '#f1f5f9', margin: 0 }}>Nota para las notas de la fase</h2>
-              <button onClick={() => !notaOcupada && setNotaBorrador(null)} aria-label="Cerrar" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#94a3b8', width: 30, height: 30 }}>×</button>
-            </div>
-            <div className="p-6 space-y-3 overflow-y-auto">
-              <p className="text-[11px] text-[#9ca3af] leading-snug">La IA redactó esto con lo hablado en la sesión. Revísalo y corrígelo: se agrega como una pestaña nueva en las notas de la fase y no cambia lo que ya está escrito.</p>
-              <input value={notaBorrador.titulo} onChange={e => setNotaBorrador({ ...notaBorrador, titulo: e.target.value })} maxLength={60} placeholder="Título de la pestaña" className="w-full rounded-lg px-3 py-2 text-[13px] text-gray-100 bg-black/30 border border-white/10 outline-none focus:border-orange-500/50" />
-              <textarea value={notaBorrador.texto} onChange={e => setNotaBorrador({ ...notaBorrador, texto: e.target.value })} rows={14} className="w-full rounded-lg px-3 py-2 text-[12px] leading-relaxed text-gray-200 bg-black/30 border border-white/10 outline-none focus:border-orange-500/50 resize-y" />
-            </div>
-            <div className="flex items-center justify-end gap-2 px-6 py-4 border-t border-white/10">
-              <button onClick={() => setNotaBorrador(null)} disabled={notaOcupada} className="text-[12px] px-3 py-1.5 rounded-lg text-gray-300 border border-white/10 disabled:opacity-40">Descartar</button>
-              <button onClick={() => void guardarNota()} disabled={notaOcupada || !notaBorrador.texto.trim()} className="flex items-center gap-1.5 text-[12px] px-4 py-1.5 rounded-lg text-white font-semibold disabled:opacity-40" style={{ background: 'linear-gradient(135deg,#f97316,#ea580c)' }}>
-                {notaOcupada ? <Loader2 size={12} className="animate-spin" /> : null} Agregar a las notas</button>
             </div>
           </div>
         </div>)}

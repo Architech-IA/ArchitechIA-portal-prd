@@ -34,7 +34,6 @@ const ESTADO: Record<string, { txt: string; color: string }> = {
   EN_REVISION: { txt: 'En revisión', color: '#fbbf24' },
   BORRADOR: { txt: 'Borrador', color: '#94a3b8' },
   VIGENTE: { txt: 'Vigente', color: '#34d399' },
-  EN_NOTA_DE_FASE: { txt: 'En la nota de la fase', color: '#38bdf8' },
   REVISAR: { txt: 'Revisar (caducó)', color: '#fbbf24' },
   CON_ABIERTOS: { txt: 'Con casos abiertos', color: '#fb923c' },
   SIN_CONTENIDO: { txt: 'Sin contenido', color: '#64748b' },
