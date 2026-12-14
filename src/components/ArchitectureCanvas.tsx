@@ -597,6 +597,8 @@ export default function ArchitectureCanvas({ nodes, connections, onChange, fanta
         <button type="button" onClick={() => { setShowImport(true); setImportError(''); setReplaceOnImport(false) }} className={btn}><Upload size={12} /> Importar</button>
         <button type="button" onClick={copiarMermaid} disabled={comps.length === 0} className={btn} title="Copia el lienzo como diagrama Mermaid"><Code2 size={12} /> Mermaid</button>
         <button type="button" onClick={exportarJson} disabled={nodes.length === 0} className={btn} title="Descarga el lienzo como JSON"><Download size={12} /> JSON</button>
+        <button type="button" disabled={nodes.length === 0 && connections.length === 0} title="Quita todo el diagrama: componentes, conexiones, notas y grupos" className={`${btn} !text-red-400 hover:!bg-red-900/40`}
+          onClick={() => { if (window.confirm('¿Borrar todo el diagrama? Puedes deshacerlo con Ctrl+Z; queda definitivo al pulsar «Guardar cambios».')) { cambiar([], []); setSelectedNodeId(null) } }}><Trash2 size={12} /> Borrar diagrama</button>
         {aviso && <span className="text-[11px] text-emerald-400">{aviso}</span>}
       </div>
 
