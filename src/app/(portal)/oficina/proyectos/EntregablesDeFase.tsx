@@ -91,10 +91,25 @@ export default function EntregablesDeFase({ proyectoId, fase, editable, onCambio
         const compacto = !embebido && !r.manual && r.tipo !== 'documento_fase'
         return (
         <div key={r.clave} title={compacto ? [r.detalle, r.ayuda].filter(Boolean).join(' · ') : undefined} onClick={abrir ? ev => { if (!(ev.target as HTMLElement).closest('button,input,a,select,textarea')) abrir() } : undefined}
-          className={`rounded-lg px-3 py-2 empty:hidden transition-colors ${abrir ? 'cursor-pointer hover:brightness-125' : ''}`} role={abrir ? 'button' : undefined} tabIndex={abrir ? 0 : undefined}
-          onKeyDown={abrir ? ev => { if (ev.key === 'Enter' && ev.target === ev.currentTarget) abrir() } : undefined} style={{ background: r.ok ? 'rgba(16,185,129,0.08)' : 'rgba(255,255,255,0.04)', border: `1px solid ${r.ok ? 'rgba(16,185,129,0.25)' : 'rgba(255,255,255,0.06)'}` }}>
+          className={`rounded-lg ${embebido ? '' : 'px-3 py-2'} empty:hidden transition-colors ${abrir ? 'cursor-pointer hover:brightness-125' : ''}`} role={abrir ? 'button' : undefined} tabIndex={abrir ? 0 : undefined}
+          onKeyDown={abrir ? ev => { if (ev.key === 'Enter' && ev.target === ev.currentTarget) abrir() } : undefined} style={embebido ? undefined : { background: r.ok ? 'rgba(16,185,129,0.08)' : 'rgba(255,255,255,0.04)', border: `1px solid ${r.ok ? 'rgba(16,185,129,0.25)' : 'rgba(255,255,255,0.06)'}` }}>
           {/* Dentro de una actividad, un documento muestra solo su botón */}
-          {!(embebido && (r.tipo === 'documento_fase' || (r.manual && r.ok && !r.evidencia))) && <div className={`flex items-start gap-2 ${embebido ? 'flex-wrap' : ''}`}>
+          {embebido && r.tipo !== 'documento_fase' && (() => {
+            const num = (re: RegExp) => Number(r.detalle.match(re)?.[1] ?? 0)
+            const filas: { nombre: string; ok: boolean; cuenta?: number; ir?: () => void }[] = r.clave === 'esbozo_arquitectura'
+              ? [{ nombre: 'Diagrama', ok: r.ok || num(/(\d+) componente/) > 0, cuenta: num(/(\d+) componente/), ir: onAbrirArtefacto && (() => onAbrirArtefacto('arquitectura')) },
+                 { nombre: 'Modelo de datos', ok: r.ok || num(/(\d+) entidad/) > 0, cuenta: num(/(\d+) entidad/), ir: onAbrirArtefacto && (() => onAbrirArtefacto('diseno')) }]
+              : abrir ? [{ nombre: r.titulo, ok: r.ok, ir: abrir }] : []
+            return filas.map(f => (
+              <button key={f.nombre} type="button" onClick={f.ir} disabled={!f.ir} className="flex items-center gap-2 w-full text-left px-2.5 py-2 mb-1 last:mb-0 rounded-md bg-black/25 hover:bg-white/10 transition-colors">
+                {f.ok ? <Check size={13} className="text-emerald-400 flex-shrink-0" /> : <Circle size={13} className="text-amber-300 flex-shrink-0" />}
+                <span className="flex-1 min-w-0 truncate text-[11px] text-gray-200">{f.nombre}</span>
+                {!!f.cuenta && <span className="text-[10px] text-[#7f8a9c]">{f.cuenta}</span>}
+                <ExternalLink size={11} className="text-indigo-300 flex-shrink-0" />
+              </button>))
+          })()}
+          {embebido && r.manual && r.evidencia && <p className="text-[10px] text-gray-300 break-words">{/\/meetings\?m=/.test(r.evidencia) ? <button type="button" onClick={() => setReunionAbierta(idReunion(r.evidencia))} className="text-indigo-300 underline">Abrir la reunión</button> : /^(https?:\/\/|\/api\/)/.test(r.evidencia) ? <a href={r.evidencia} target="_blank" rel="noreferrer" className="text-indigo-300 underline">Ver evidencia</a> : r.evidencia}</p>}
+          {!embebido && <div className={`flex items-start gap-2 ${embebido ? 'flex-wrap' : ''}`}>
             {r.ok ? <Check size={14} className="text-emerald-400 mt-0.5 flex-shrink-0" /> : <Circle size={14} className="text-[#6b7280] mt-0.5 flex-shrink-0" />}
             <div className={`min-w-0 flex-1 ${embebido ? 'basis-[calc(100%-30px)]' : ''}`}>
               {!embebido && <p className="text-[12px] text-gray-100 leading-snug">{r.titulo}{!compacto && <span className="ml-1 text-[9px] px-1.5 py-0.5 rounded-full align-middle" style={{ background: 'rgba(99,102,241,0.18)', color: '#a5b4fc' }} title="Formato en el que se espera este entregable">{FORMATO[r.formato] ?? r.formato}</span>}</p>}

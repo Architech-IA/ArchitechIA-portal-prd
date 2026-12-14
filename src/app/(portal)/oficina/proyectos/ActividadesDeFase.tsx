@@ -168,7 +168,6 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
               {hecha ? <CheckCircle2 size={15} aria-label="Hecha" className="text-emerald-400 flex-shrink-0" /> : enCurso && !esSiguiente ? <Lock size={14} aria-label="Después" className="text-[#5b6475] flex-shrink-0" /> : a.tipo === 'AGENTE' ? <Bot size={15} className="text-indigo-300 flex-shrink-0" /> : <User size={15} className="text-amber-300 flex-shrink-0" />}
               <div className="min-w-0 flex-1">
                 <p title={a.titulo} className={`ml-[3px] text-[11px] leading-snug line-clamp-3 ${esSiguiente ? 'text-white font-semibold' : 'text-gray-200'}`}>{a.titulo}</p>
-                {esSiguiente && <p className="ml-[3px] mt-0.5 text-[10px] text-[#9ca3af]">{a.tipo === 'AGENTE' ? 'La hace la IA · tú la apruebas' : 'La haces tú'}</p>}
               </div>
               {porAceptar ? chip('Por aceptar', 'sigue') : hecha ? chip('Listo', 'listo') : a.status === 'FAILED' ? chip('Fallida', 'mal') : ['IN_PROGRESS', 'BLOCKED', 'CANCELLED'].includes(a.status ?? '') ? chip(ESTADO_TAREA[a.status ?? ''], 'gris') : esSiguiente ? chip('Sigue esta', 'sigue') : enCurso ? chip('Después', 'gris') : chip(a.creada ? (ESTADO_TAREA[a.status ?? ''] ?? '') : 'Aún no creada', 'gris')}
             </div>
