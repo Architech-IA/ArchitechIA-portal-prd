@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Sparkles, Play, MessageSquare, Check, Loader2, Undo2, CalendarDays, CheckCircle2, FileText, MoreVertical, CircleDashed, Lock } from 'lucide-react'
+import { Sparkles, Play, MessageSquare, Check, Loader2, Undo2, CalendarDays, CheckCircle2, FileText, MoreVertical, CircleDashed, Lock, Trash2 } from 'lucide-react'
 import AsignarReunion from './AsignarReunion'
 import ReunionPopup from './ReunionPopup'
 import EntregablesDeFase from './EntregablesDeFase'
@@ -16,10 +16,11 @@ export const destinoTexto = (d?: string | null) => (d ? NOMBRE_DESTINO[d] ?? `el
 
 const ESTADO_TAREA: Record<string, string> = { BACKLOG: 'En cola', IN_PROGRESS: 'En curso', DONE: 'Hecha', FAILED: 'Fallida', BLOCKED: 'Bloqueada', CANCELLED: 'Cancelada' }
 
-export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvestigar, onIniciar, onAbrirSesion, onCambio, editable = false, onAbrirArtefacto, onAbrirFicha, onAbrirLead }: {
+export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvestigar, onIniciar, onAbrirSesion, onCambio, editable = false, onAbrirArtefacto, onAbrirFicha, onAbrirLead, onRehacer }: {
   fase: FaseVista; proyectoId: string; sesiones: SesionRes[]
   editable?: boolean; onAbrirFicha?: () => void; onAbrirLead?: () => void; onAbrirArtefacto?: React.ComponentProps<typeof EntregablesDeFase>['onAbrirArtefacto']
   onInvestigar?: () => void
+  onRehacer?: (a: FaseActividadVista, parte: 'diagrama' | 'modelo') => Promise<void> | void
   onIniciar?: (a: FaseActividadVista) => Promise<void> | void
   onAbrirSesion?: (id: string) => void
   onCambio?: () => void
@@ -54,6 +55,17 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
   const iniciar = async (a: FaseActividadVista) => {
     setOcupada(a.clave); setError(null)
     try { await onIniciar?.(a) } finally { setOcupada(null) }
+  }
+
+  // Borra el diagrama o el modelo (queda copia en las versiones) y le pide a la IA construirlo de nuevo
+  const rehacer = async (a: FaseActividadVista, parte: 'diagrama' | 'modelo') => {
+    const que = parte === 'diagrama' ? 'el diagrama de arquitectura' : 'el modelo de datos'
+    if (!window.confirm(`Se eliminará ${que} actual (queda una copia en sus versiones) y la IA propondrá uno nuevo. ¿Continuar?`)) return
+    setOcupada(a.clave); setError(null)
+    try {
+      await post(`/api/soluciones/${proyectoId}/artefactos/${parte === 'diagrama' ? 'arquitectura' : 'disenoTecnico'}/reiniciar`, {})
+      await onRehacer?.(a, parte); onCambio?.()
+    } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo eliminar') } finally { setOcupada(null) }
   }
 
   const formCerrar = (a: FaseActividadVista) => {
@@ -166,7 +178,8 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
         const aviso = porAceptar ? 'Por aceptar' : ['IN_PROGRESS', 'FAILED', 'BLOCKED', 'CANCELLED'].includes(a.status ?? '') ? ESTADO_TAREA[a.status ?? ''] : !a.creada ? 'Aún no creada' : null
         const opcion = 'flex items-center gap-1.5 text-[11px] px-3 py-1.5 w-full text-gray-200 hover:bg-white/10 disabled:opacity-50'
         const trabajar = () => { if (sesion) onAbrirSesion?.(sesion.id); else void iniciar(a) }
-        const hayMenu = conIA || !!investigar || conReunion || (abierta && editable) || (hecha && a.creada)
+        const conRehacer = editable && enCurso && a.clave === 'esbozo_arquitectura' && !!onRehacer
+        const hayMenu = conRehacer || conIA || !!investigar || conReunion || (abierta && editable) || (hecha && a.creada)
         return (
           <div key={a.clave} title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className={`rounded-lg px-3 transition-colors ${marco(a.clave)}`}>
             <div className="flex items-center gap-3 h-[70px] cursor-pointer" tabIndex={0} aria-expanded={desplegada}
@@ -183,6 +196,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
                   {menu === a.clave && (
                     <div className="absolute right-0 top-full mt-1 z-20 rounded-lg py-1 whitespace-nowrap" style={{ background: '#1b2130', border: '1px solid rgba(255,255,255,0.12)' }}>
                       {conIA && <button disabled={ocup} onClick={() => { setMenu(null); trabajar() }} className={opcion}>{sesion ? <><MessageSquare size={11} /> Abrir la sesión</> : <><Play size={11} /> Iniciar con IA</>}</button>}
+                      {conRehacer && (['diagrama', 'modelo'] as const).map(p => <button key={p} disabled={ocup} onClick={() => { setMenu(null); void rehacer(a, p) }} className={opcion}><Trash2 size={11} /> Eliminar y rehacer {p === 'diagrama' ? 'diagrama' : 'modelo de datos'}</button>)}
                       {investigar && <button onClick={() => { setMenu(null); onInvestigar?.() }} className={opcion}><Sparkles size={11} /> Investigar la empresa</button>}
                       {conReunion && <button disabled={ocup} onClick={() => { setMenu(null); setReunionDe(a) }} className={opcion}><CalendarDays size={11} /> Asignar reunión</button>}
                       {abierta && editable && <button disabled={ocup} onClick={() => { setMenu(null); setExpandida(a.clave); setCerrando(a.clave); setEvidencia(''); setError(null) }} className={opcion}><Check size={11} /> Marcar hecha</button>}
