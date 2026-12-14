@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Loader2, ListChecks, ChevronDown, ChevronUp, Copy } from 'lucide-react'
+import { createPortal } from 'react-dom'
+import { Loader2, ListChecks, Copy, X } from 'lucide-react'
 import { api, post } from './api'
 
 interface Pregunta { id: string; tipo: 'negocio' | 'decision'; pregunta: string; porque: string; sugerida: string; opciones: string[] }
@@ -11,11 +12,20 @@ type Resp = { accion: 'responder' | 'asumir' | 'cliente'; respuesta: string }
 /** Revisión de la spec «como si hubiera que construirla»: huecos, respuestas todas juntas y spec completada como propuesta. */
 export default function RevisionSpec({ base, editable, onPropuesta }: { base: string; editable: boolean; onPropuesta: () => void }) {
   const [rev, setRev] = useState<Revision | null>(null)
-  const [abierta, setAbierta] = useState(true)
+  const [abierta, setAbierta] = useState(false)
+  const [paso, setPaso] = useState(0)
   const [resp, setResp] = useState<Record<string, Resp>>({})
   const [error, setError] = useState('')
   const url = `${base}/revision`
   const trabajando = rev?.estado === 'revisando' || rev?.estado === 'completando'
+
+  // Las respuestas a medias se conservan aunque se cierre el documento.
+  useEffect(() => { try { const g = localStorage.getItem(url); if (g) setResp(JSON.parse(g)) } catch { /* sin almacenamiento */ } }, [url])
+  useEffect(() => { try { if (Object.keys(resp).length) localStorage.setItem(url, JSON.stringify(resp)) } catch { /* sin almacenamiento */ } }, [url, resp])
+  useEffect(() => {
+    const t = (e: KeyboardEvent) => { if (e.key === 'Escape') setAbierta(false) }
+    window.addEventListener('keydown', t); return () => window.removeEventListener('keydown', t)
+  }, [])
 
   const cargar = useCallback(async () => {
     try { setRev(await api<Revision>(url)) } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo consultar la revisión') }
@@ -28,10 +38,11 @@ export default function RevisionSpec({ base, editable, onPropuesta }: { base: st
   }, [trabajando, url, onPropuesta])
 
   async function lanzar() {
-    setError(''); setResp({})
-    try { setRev(await post<Revision>(url, {})); setAbierta(true) } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo lanzar') }
+    setError(''); setResp({}); setPaso(0)
+    try { localStorage.removeItem(url) } catch { /* sin almacenamiento */ }
+    try { setRev(await post<Revision>(url, {})) } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo lanzar') }
   }
-  const de = (p: Pregunta): Resp => resp[p.id] ?? { accion: 'responder', respuesta: p.tipo === 'decision' ? p.sugerida : '' }
+  const de = (p: Pregunta): Resp => resp[p.id] ?? { accion: 'responder', respuesta: '' }
   const poner = (p: Pregunta, c: Partial<Resp>) => setResp(r => ({ ...r, [p.id]: { ...de(p), ...c } }))
   async function enviar() {
     setError('')
@@ -44,56 +55,68 @@ export default function RevisionSpec({ base, editable, onPropuesta }: { base: st
 
   if (!rev) return null
   const preguntas = rev.preguntas ?? []
-  const boton = 'text-[11px] px-2.5 py-1 rounded-lg text-gray-200 border border-white/15 bg-white/5 disabled:opacity-40'
+  const boton = 'text-[12px] px-3 py-1.5 rounded-lg text-gray-200 border border-white/15 bg-white/5 disabled:opacity-40'
+  const naranja = 'text-[12px] px-3.5 py-1.5 rounded-lg text-white font-semibold disabled:opacity-50'
   const conPreguntas = preguntas.length > 0 && (rev.estado === 'preguntas' || rev.estado === 'error')
+  const pastilla = rev.estado === 'sin_revisar' ? 'Revisar si se puede construir'
+    : rev.estado === 'revisando' ? 'Revisando la spec… (1 a 3 min)'
+      : rev.estado === 'completando' ? 'Completando la spec… (2 a 4 min)'
+        : rev.estado === 'lista' ? 'Spec completada: revisa la propuesta'
+          : conPreguntas ? `Faltan ${preguntas.length} datos · Responder`
+            : rev.estado === 'error' ? 'La revisión falló' : 'Sin huecos: se puede construir'
+  if (!editable && rev.estado === 'sin_revisar') return null
+  const total = preguntas.length
+  const p = conPreguntas ? preguntas[paso] : undefined
+  const r = p ? de(p) : null
+  const dadas = preguntas.filter(q => { const x = resp[q.id]; return x && (x.accion !== 'responder' || x.respuesta.trim()) }).length
+  const avanzar = (q: Pregunta, c: Partial<Resp>) => { poner(q, c); setPaso(n => n + 1) }
 
-  return (
-    <div className="flex-shrink-0 px-5 py-2 border-b border-white/10" style={{ background: 'rgba(99,102,241,0.08)' }}>
-      <div className="flex flex-wrap items-center gap-2">
-        {trabajando ? <Loader2 size={13} className="animate-spin text-indigo-300" /> : <ListChecks size={13} className="text-indigo-300" />}
-        <p className="text-[11px] text-indigo-100 flex-1">
-          {rev.estado === 'sin_revisar' && '¿Alcanza esta spec para construir la demo sin inventar?'}
-          {rev.estado === 'revisando' && 'Leyendo la spec como si hubiera que construirla… (1 a 3 minutos)'}
-          {rev.estado === 'preguntas' && (preguntas.length ? `Faltan ${preguntas.length} datos para construirla sin inventar.` : 'No encontré huecos: se puede construir.')}
-          {rev.estado === 'completando' && 'Completando la spec con tus respuestas… (2 a 4 minutos)'}
-          {rev.estado === 'lista' && 'Spec completada y dejada como propuesta: revísala y acéptala.'}
-          {rev.estado === 'error' && (rev.error || 'La revisión falló.')}
-        </p>
-        {editable && !trabajando && <button onClick={() => void lanzar()} className={boton}>{rev.estado === 'sin_revisar' ? 'Revisar' : 'Revisar de nuevo'}</button>}
-        {conPreguntas && <button onClick={() => setAbierta(v => !v)} className={boton} aria-expanded={abierta}>{abierta ? <ChevronUp size={12} /> : <ChevronDown size={12} />}</button>}
-      </div>
-      {error && <p className="text-[11px] text-red-300 mt-1">{error}</p>}
-      {rev.estado === 'lista' && !!rev.paraCliente?.length && (
-        <div className="mt-2 text-[11px] text-amber-200">
-          <div className="flex items-center gap-2">Para preguntarle al cliente:
-            <button onClick={() => void navigator.clipboard.writeText(rev.paraCliente!.map(q => `- ${q}`).join('\n'))} className={`${boton} flex items-center gap-1`}><Copy size={11} /> Copiar</button></div>
-          <ul className="list-disc pl-4 mt-1">{rev.paraCliente.map(q => <li key={q}>{q}</li>)}</ul>
-        </div>)}
-      {conPreguntas && abierta && editable && (
-        <div className="mt-2 space-y-3 overflow-y-auto pr-1" style={{ maxHeight: '48vh' }}>
-          {preguntas.map((p, i) => {
-            const r = de(p)
-            return (
-              <div key={p.id} className="rounded-lg p-3" style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(255,255,255,0.1)' }}>
-                <p className="text-[12px] text-gray-100">{i + 1}. {p.pregunta}
-                  <span className="ml-2 text-[9px] px-1.5 py-0.5 rounded-full" style={{ background: p.tipo === 'negocio' ? 'rgba(245,158,11,0.2)' : 'rgba(99,102,241,0.25)', color: p.tipo === 'negocio' ? '#fcd34d' : '#c7d2fe' }}>{p.tipo === 'negocio' ? 'Del negocio' : 'Decisión'}</span></p>
-                {p.porque && <p className="text-[10px] text-[#7f8a9c] mt-0.5">{p.porque}</p>}
-                <div className="flex flex-wrap gap-1.5 mt-2">
-                  {([['responder', 'Respondo'], ['asumir', 'Asúmelo'], ['cliente', 'Preguntar al cliente']] as const).map(([a, t]) => (
-                    <button key={a} onClick={() => poner(p, { accion: a })} aria-pressed={r.accion === a} className={boton} style={r.accion === a ? { background: 'rgba(99,102,241,0.35)', borderColor: '#818cf8' } : undefined}>{t}</button>))}
-                </div>
-                {r.accion === 'responder' ? (<>
-                  <div className="flex flex-wrap gap-1 mt-2">{[...new Set([p.sugerida, ...p.opciones].filter(Boolean))].map(o => (
-                    <button key={o} onClick={() => poner(p, { respuesta: o })} className="text-[11px] px-2 py-0.5 rounded-md text-gray-300 text-left" style={{ background: r.respuesta === o ? 'rgba(16,185,129,0.2)' : 'rgba(255,255,255,0.05)' }}>{o}</button>))}</div>
-                  <textarea value={r.respuesta} onChange={e => poner(p, { respuesta: e.target.value })} rows={2} aria-label={`Respuesta: ${p.pregunta}`} placeholder="Escribe tu respuesta" className="w-full mt-2 text-[12px] text-gray-100 px-2.5 py-1.5 rounded-lg bg-white/5 border border-white/10 outline-none" />
-                </>) : p.sugerida && <p className="text-[11px] text-gray-400 mt-2">Se usará como {r.accion === 'cliente' ? 'supuesto provisional' : 'supuesto'}: {p.sugerida}</p>}
-              </div>)
-          })}
-          <div className="flex items-center gap-3 pb-1">
-            <button onClick={() => void enviar()} className="text-[12px] px-3 py-1.5 rounded-lg text-white font-semibold" style={{ background: 'rgba(249,115,22,0.85)' }}>Completar la spec</button>
-            <span className="text-[10px] text-[#7f8a9c]">Lo que dejes vacío se asume y queda marcado como supuesto.</span>
-          </div>
-        </div>)}
+  return createPortal(<>
+    <div className="fixed z-[55] left-1/2 -translate-x-1/2 bottom-6">
+      <button onClick={() => { if (rev.estado === 'sin_revisar') void lanzar(); else setAbierta(true) }} disabled={trabajando}
+        className="flex items-center gap-2 whitespace-nowrap text-[13px] font-semibold text-white px-4 py-2.5 rounded-full shadow-2xl" style={{ background: trabajando ? '#334155' : '#ea6a1f' }}>
+        {trabajando ? <Loader2 size={15} className="animate-spin" /> : <ListChecks size={15} />}{pastilla}</button>
+      {error && !abierta && <p className="text-[11px] text-red-300 text-center mt-1">{error}</p>}
     </div>
-  )
+    {abierta && !trabajando && (
+      <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.65)' }} onClick={e => { if (e.target === e.currentTarget) setAbierta(false) }}>
+        <div role="dialog" aria-label="Datos que faltan en la spec" className="w-full max-w-xl max-h-[90vh] overflow-y-auto p-5" style={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 16 }}>
+          <div className="flex items-center gap-2">
+            <p className="text-[11px] text-[#94a3b8] flex-1">{p ? `Pregunta ${paso + 1} de ${total} · ${p.tipo === 'negocio' ? 'Del negocio' : 'Decisión'}` : 'Revisión de la spec'}</p>
+            <button onClick={() => setAbierta(false)} aria-label="Cerrar" className="text-[#94a3b8] p-1"><X size={16} /></button>
+          </div>
+          {conPreguntas && <div className="h-1.5 rounded-full bg-white/10 mt-1 mb-4"><div className="h-full rounded-full" style={{ width: `${Math.min(paso + 1, total) / total * 100}%`, background: '#f97316' }} /></div>}
+          {(error || rev.estado === 'error') && <p className="text-[12px] text-red-300 mb-2">{error || rev.error}</p>}
+          {p && r && (<>
+            <p className="text-[15px] text-gray-100 leading-snug">{p.pregunta}</p>
+            {p.porque && <p className="text-[11px] text-[#7f8a9c] mt-1.5">{p.porque}</p>}
+            <div className="space-y-1.5 mt-3">{[...new Set([p.sugerida, ...p.opciones].filter(Boolean))].map(o => (
+              <button key={o} onClick={() => avanzar(p, { accion: 'responder', respuesta: o })} className="w-full text-left text-[12px] text-gray-200 px-3 py-2 rounded-lg" style={{ background: r.accion === 'responder' && r.respuesta === o ? 'rgba(16,185,129,0.22)' : 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}>
+                {o}{p.sugerida === o && <span className="text-[10px] text-[#7f8a9c]"> · sugerida</span>}</button>))}</div>
+            <textarea key={p.id} value={r.accion === 'responder' ? r.respuesta : ''} onChange={e => poner(p, { accion: 'responder', respuesta: e.target.value })} rows={3} aria-label={`Respuesta: ${p.pregunta}`} placeholder="O escribe otra respuesta" className="w-full mt-2 text-[12px] text-gray-100 px-3 py-2 rounded-lg bg-white/5 border border-white/10 outline-none" />
+            <div className="flex flex-wrap items-center gap-2 mt-3">
+              <button onClick={() => avanzar(p, { accion: 'asumir' })} className={boton} style={r.accion === 'asumir' ? { borderColor: '#818cf8' } : undefined}>Asúmelo</button>
+              <button onClick={() => avanzar(p, { accion: 'cliente' })} className={boton} style={r.accion === 'cliente' ? { borderColor: '#818cf8' } : undefined}>Preguntar al cliente</button>
+              <span className="flex-1" />
+              <button onClick={() => setPaso(n => n - 1)} disabled={paso === 0} className={boton}>Atrás</button>
+              <button onClick={() => setPaso(n => n + 1)} className={naranja} style={{ background: '#ea6a1f' }}>Siguiente</button>
+            </div>
+          </>)}
+          {conPreguntas && !p && (<>
+            <p className="text-[15px] text-gray-100">Contestaste {dadas} de {total}.</p>
+            <p className="text-[12px] text-[#94a3b8] mt-1">Lo que dejaste sin contestar se asume y queda marcado como supuesto. El resultado es una propuesta que tú aceptas.</p>
+            <div className="flex gap-2 mt-4"><button onClick={() => setPaso(total - 1)} className={boton}>Atrás</button><span className="flex-1" />
+              <button onClick={() => { setAbierta(false); void enviar() }} className={naranja} style={{ background: '#ea6a1f' }}>Completar la spec</button></div>
+          </>)}
+          {!conPreguntas && <p className="text-[14px] text-gray-100">{rev.estado === 'lista' ? 'La spec quedó completada como propuesta: léela y acéptala en el documento.' : pastilla}</p>}
+          {rev.estado === 'lista' && !!rev.paraCliente?.length && (
+            <div className="mt-3 text-[12px] text-amber-200">
+              <div className="flex items-center gap-2">Para preguntarle al cliente:
+                <button onClick={() => void navigator.clipboard.writeText(rev.paraCliente!.map(q => `- ${q}`).join('\n'))} className={`${boton} flex items-center gap-1`}><Copy size={11} /> Copiar</button></div>
+              <ul className="list-disc pl-4 mt-1">{rev.paraCliente.map(q => <li key={q}>{q}</li>)}</ul>
+            </div>)}
+          {editable && <button onClick={() => { setAbierta(false); void lanzar() }} className="mt-4 text-[11px] text-indigo-300 underline">Revisar la spec de nuevo</button>}
+        </div>
+      </div>)}
+  </>, document.body)
 }
