@@ -1,7 +1,8 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Building2, BarChart3, FileText, Palette } from 'lucide-react'
+import { Building2, BarChart3, FileText, Palette, ScanEye } from 'lucide-react'
+import ProbadorVisual from './ProbadorVisual'
 import EstiloVisual from './EstiloVisual'
 import { api } from './api'
 import TipoProyecto from './TipoProyecto'
@@ -26,6 +27,7 @@ export default function PanelArtefactos({ activo, onIr, meta, ficha, onAbrirFich
   const completa = !!ficha && ficha.ok === ficha.total
   const [docs, setDocs] = useState<DocFase[]>([])
   const [verEstilo, setVerEstilo] = useState(false)
+  const [verProbador, setVerProbador] = useState(false)
   const pid = proyecto?.id
   const cargarDocs = useCallback(() => { if (pid) api<DocFase[]>(`/api/proyectos/${pid}/documentos`).then(l => setDocs(Array.isArray(l) ? l : [])).catch(() => setDocs([])) }, [pid])
   useEffect(() => { cargarDocs() }, [cargarDocs])
@@ -46,6 +48,11 @@ export default function PanelArtefactos({ activo, onIr, meta, ficha, onAbrirFich
               <Palette size={13} className="flex-shrink-0 opacity-80" />
               <span className="flex-1 truncate">Estilo visual</span>
             </button>
+            <button onClick={() => setVerProbador(true)} title="Usa la demo desplegada y anota lo que no cumple la spec" className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-left text-[12px]" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.06)', color: '#cbd5e1' }}>
+              <ScanEye size={13} className="flex-shrink-0 opacity-80" />
+              <span className="flex-1 truncate">Probar la demo</span>
+            </button>
+            {verProbador && <ProbadorVisual proyectoId={proyecto.id} onCerrar={() => setVerProbador(false)} />}
             {verEstilo && <EstiloVisual proyectoId={proyecto.id} onCerrar={() => setVerEstilo(false)} />}
           </div>
         </div>)}
