@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePageTitleOverride } from '@/lib/pageTitleContext'
 import { Send, X, Save, History, Sparkles, Download, Loader2, Check, RotateCcw, ExternalLink, Printer, Settings, RefreshCw, ArrowLeft } from 'lucide-react'
 import RevisionSpec from './RevisionSpec'
+import Paginas from './Paginas'
 import ConfigPlantilla, { TIPOS_PLANTILLA } from './ConfigPlantilla'
 import PanelRico, { aHtml, imprimir } from './PanelRico'
 import { RichToolbar } from '../../solutions/pilots/[id]/EditorRico'
@@ -142,6 +143,7 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
           {sucio && <span className="text-[10px] text-amber-300 flex-shrink-0">Cambios sin guardar</span>}
           <span className="flex-1" />
           {editable && !(verProp && !!doc?.propuesta) && <RichToolbar />}
+          {doc && <Paginas />}
           <span className="flex-1" />
           {editable && !(verProp && !!doc?.propuesta) && <button onClick={() => void guardar()} disabled={!sucio || guardando} aria-label="Guardar cambios" title={guardando ? 'Guardando…' : 'Guardar cambios'} className={`${btnIc} text-white`} style={{ background: '#FF7A2F' }}>{guardando ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}</button>}
           {editable && doc?.existe && doc.tipoPlantilla === 'propuesta' && doc.contenido.trim() && <button onClick={() => { if (sucio) { setError('Guarda los cambios antes de marcarla como enviada: se registra la última versión guardada.'); return } setEnvio(true) }} title="Congela una copia en Documentos como enviada al cliente" className={`${btn} text-white`} style={{ background: 'rgba(16,185,129,0.65)' }}><Send size={11} /> Marcar como enviada</button>}
