@@ -57,7 +57,7 @@ export interface FuenteMeta { clave: string; etiqueta: string; estado: string; c
 export interface Mensaje {
   id: string; sesionId: string; orden: number; rol: 'user' | 'assistant'; contenido: string
   estado: 'GENERANDO' | 'LISTO' | 'ERROR'; error: string | null
-  metadata: { contexto?: FuenteMeta[]; totalChars?: number; ms?: number; adjuntos?: { id: string; nombre: string }[]; origen?: string; uso?: UsoTokens | null; cortada?: boolean; documentos?: { fase: string; clave: string; titulo: string; propuesta?: boolean }[]; herramientas?: LlamadaHerramienta[]; progreso?: LlamadaHerramienta[] } | null
+  metadata: { contexto?: FuenteMeta[]; totalChars?: number; ms?: number; adjuntos?: { id: string; nombre: string }[]; origen?: string; uso?: UsoTokens | null; cortada?: boolean; documentos?: { fase: string; clave: string; titulo: string; propuesta?: boolean; artefacto?: boolean }[]; herramientas?: LlamadaHerramienta[]; progreso?: LlamadaHerramienta[] } | null
   autorId: string | null; autorNombre: string | null; createdAt: string; updatedAt: string
 }
 

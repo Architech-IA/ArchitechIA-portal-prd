@@ -437,12 +437,12 @@ export default function ChatSesion({ proyectoId, sesion, yo, onCambio, onAbrirSe
                   {m.estado === 'LISTO' && (m.rol === 'assistant' ? <Md texto={parsed ? parsed.prosa : m.contenido} /> : <p className="text-[12px] text-gray-200 whitespace-pre-wrap break-words">{m.contenido}</p>)}
                   {m.rol === 'assistant' && (m.metadata?.documentos?.length ?? 0) > 0 && (
                     <div className="mt-2 space-y-1.5">{m.metadata!.documentos!.map(d => (
-                      <button key={d.clave} type="button" onClick={() => window.dispatchEvent(new CustomEvent('abrir-documento', { detail: { proyectoId, fase: d.fase, clave: d.clave, titulo: d.titulo } }))}
+                      <button key={d.clave} type="button" onClick={() => window.dispatchEvent(d.artefacto ? new CustomEvent('abrir-artefacto', { detail: { proyectoId, clave: d.clave } }) : new CustomEvent('abrir-documento', { detail: { proyectoId, fase: d.fase, clave: d.clave, titulo: d.titulo } }))}
                         className="w-full max-w-md flex items-center gap-3 text-left rounded-xl px-3 py-2.5 hover:brightness-125" style={{ background: 'rgba(249,115,22,0.10)', border: '1px solid rgba(249,115,22,0.35)' }}>
                         <span className="flex items-center justify-center w-9 h-9 rounded-lg flex-shrink-0" style={{ background: 'rgba(249,115,22,0.2)', color: '#fdba74' }}><FileText size={17} /></span>
                         <span className="min-w-0 flex-1">
                           <span className="block text-[12px] font-semibold text-gray-100 truncate">{d.titulo}</span>
-                          <span className="block text-[10px] text-[#9ca3af]">{d.propuesta === false ? 'Documento' : 'Documento · propuesta de la IA'}</span>
+                          <span className="block text-[10px] text-[#9ca3af]">{(d.artefacto ? 'Artefacto' : 'Documento') + (d.propuesta === false ? '' : ' · propuesta de la IA')}</span>
                         </span>
                         <span className="flex items-center gap-1 text-[11px] text-orange-200 flex-shrink-0">Abrir <ExternalLink size={11} /></span>
                       </button>))}

@@ -113,6 +113,12 @@ export default function ProyectosView({ initialProyectoId, initialArtefacto, abr
     const h = (e: Event) => { const d = (e as CustomEvent).detail as { proyectoId: string; fase: string; clave: string; titulo: string }; if (d && d.proyectoId === pidRef.current) { setDocAbierto({ fase: d.fase, clave: d.clave, titulo: d.titulo }); setVista('doc:' + d.fase + ':' + d.clave) } }
     window.addEventListener('abrir-documento', h); return () => window.removeEventListener('abrir-documento', h)
   }, [])
+  // Tarjetas de artefactos en el chat: la clave del servidor no siempre es la de la pestaña
+  useEffect(() => {
+    const tabs: Record<string, TabKey> = { prd: 'prd', disenoTecnico: 'diseno', planEjecucion: 'plan-ejec', arquitectura: 'arquitectura', cronograma: 'cronograma', diagramas: 'diagramas', planTrabajo: 'plan' }
+    const h = (e: Event) => { const d = (e as CustomEvent).detail as { proyectoId: string; clave: string }; const t = d && d.proyectoId === pidRef.current ? tabs[d.clave] : undefined; if (t) { setTabArt(t); setHubAbierto(true); setVista('art:' + t); setPanel('artefactos'); setPanelAbierto(true) } }
+    window.addEventListener('abrir-artefacto', h); return () => window.removeEventListener('abrir-artefacto', h)
+  }, [])
   const tabVista = vista.startsWith('art:') ? (vista.slice(4) as TabKey) : null
   const nPropuestas = Object.values(metaArt).reduce((n, m) => n + (m.propuestas || 0), 0)
   const irArtefacto = useCallback((t: TabKey) => { setTabArt(t); setHubAbierto(true); setVista('art:' + t); setPanel('artefactos'); setPanelAbierto(true) }, [])
