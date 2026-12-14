@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Sparkles } from 'lucide-react'
 import PanelIADoc from './PanelIADoc'
-import { RichTextField } from '../../solutions/pilots/[id]/EditorRico'
+import { RichTextField, limpiarPaginacion } from '../../solutions/pilots/[id]/EditorRico'
 import { sanitizarHtml } from '../../solutions/pilots/[id]/sanitizar'
 
 // El mismo editor, la misma barra y la misma hoja del PRD, para los documentos de las fases.
@@ -135,6 +135,7 @@ export default function PanelRico({ proyectoId, fase, clave, valor, onCambio, so
       const MARGEN_SUP = h.classList.contains('hoja-marca') ? 100 : 64
       const paso = P + GAP
       h.style.height = ''
+      ed.querySelectorAll('[data-pg-fila]').forEach(n => n.remove())
       ed.querySelectorAll('[data-pg]').forEach(n => {
         const el = n as HTMLElement
         el.removeAttribute('data-pg')
@@ -145,7 +146,9 @@ export default function PanelRico({ proyectoId, fase, clave, valor, onCambio, so
       const juntar = (padre: Element) => {
         for (const ch of Array.from(padre.children)) {
           const t = ch.tagName
-          if (t === 'UL' || t === 'OL' || t === 'DIV' || t === 'SECTION' || t === 'ARTICLE') juntar(ch)
+          // Una tabla más alta que una hoja no puede saltar entera: se corta entre filas.
+          if (t === 'TABLE' && ch.getBoundingClientRect().height > Math.round((h.clientWidth * 297) / 210) - 180) bloques.push(...Array.from((ch as HTMLTableElement).rows))
+          else if (t === 'UL' || t === 'OL' || t === 'DIV' || t === 'SECTION' || t === 'ARTICLE') juntar(ch)
           else if (t === 'LI' && ch.querySelector(':scope > ul, :scope > ol')) {
             // el texto del ítem como bloque propio (su primer hijo) y luego sus subítems
             const primero = ch.firstElementChild as HTMLElement | null
@@ -172,10 +175,24 @@ export default function PanelRico({ proyectoId, fase, clave, valor, onCambio, so
             const tp = previo.getBoundingClientRect().top - base()
             if (Math.floor(tp / paso) === k && tp > k * paso + MARGEN_SUP + 1) b = previo
           }
+          // La primera fila arrastra la tabla entera (no se deja el encabezado solo).
+          const tabla = b.tagName === 'TR' ? b.closest('table') : null
+          if (tabla && tabla.rows[0] === b) b = tabla
           const top = b.getBoundingClientRect().top - base()
           const destino = (k + 1) * paso + MARGEN_SUP
           const delta = destino - top
-          if (delta > 0) {
+          if (delta > 0 && b.tagName === 'TR') {
+            // A una fila no se le puede dar margen: se intercala una fila vacía temporal, que no se guarda.
+            const hueco = document.createElement('tr')
+            hueco.setAttribute('data-pg-fila', '1')
+            hueco.setAttribute('data-pg', '1')
+            hueco.contentEditable = 'false'
+            const celda = document.createElement('td')
+            celda.colSpan = 99
+            celda.style.cssText = `height:${delta}px;padding:0;border:0;background:transparent`
+            hueco.appendChild(celda)
+            b.before(hueco)
+          } else if (delta > 0) {
             b.style.marginTop = delta + 'px'
             b.setAttribute('data-pg', '1')
             const nt = b.getBoundingClientRect().top - base() // los márgenes se funden: se corrige la diferencia
@@ -238,7 +255,7 @@ export default function PanelRico({ proyectoId, fase, clave, valor, onCambio, so
   }
   const obtener = () => {
     const ed = editable()
-    const documento = ed ? ed.innerHTML : valor
+    const documento = ed ? limpiarPaginacion(ed.innerHTML) : valor
     if (ia?.tipo === 'seccion' && ed && ia.i != null) { const s = seccionDe(ed, ia.i); return { documento, seccion: s ? s.nodos.map(x => x.outerHTML).join('') : '' } }
     return { documento }
   }
@@ -289,7 +306,7 @@ export default function PanelRico({ proyectoId, fase, clave, valor, onCambio, so
       <div className="rounded-2xl p-4 space-y-4 mx-auto max-w-[1180px]" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)', backdropFilter: 'blur(18px)', boxShadow: '0 8px 40px rgba(0,0,0,0.35)' }}>
         {leyenda && <p className="text-[11px] text-amber-300 print:hidden">{leyenda}</p>}
         <div ref={hoja} className={(marca ? 'hoja-marca ' : '') + 'hoja-pag relative mx-auto max-w-[840px] overflow-clip'} style={{ ...(marca ? {} : { fontFamily: 'var(--font-archivo)' }), backgroundImage: `linear-gradient(to bottom, #fff 0, #fff ${pag.P}px, transparent ${pag.P}px)`, backgroundSize: `100% ${pag.P + GAP}px`, backgroundRepeat: 'repeat-y' }}>
-          <style>{`@media print{.hoja-pag{background:none !important;height:auto !important}.hoja-pag [data-pg]{margin-top:0 !important}}`}</style>
+          <style>{`@media print{.hoja-pag tr[data-pg-fila]{display:none}.hoja-pag{background:none !important;height:auto !important}.hoja-pag [data-pg]{margin-top:0 !important}}`}</style>
           {marca && Array.from({ length: pag.n }, (_, k) => {
             const y = k * (pag.P + GAP)
             const extra = k > 0 ? ' print:hidden' : ''

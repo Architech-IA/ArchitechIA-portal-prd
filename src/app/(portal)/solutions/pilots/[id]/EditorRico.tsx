@@ -248,6 +248,7 @@ export function limpiarPaginacion(html: string): string {
   if (!html.includes('data-pg')) return html
   const t = document.createElement('template')
   t.innerHTML = html
+  t.content.querySelectorAll('[data-pg-fila]').forEach(n => n.remove())
   t.content.querySelectorAll('[data-pg]').forEach(n => {
     n.removeAttribute('data-pg')
     const el = n as HTMLElement
