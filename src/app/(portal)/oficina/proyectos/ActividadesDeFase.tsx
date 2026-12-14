@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Bot, User, Sparkles, Play, MessageSquare, Check, Loader2, Undo2, CalendarDays, CheckCircle2, FileText, MoreVertical, CircleDashed, Lock } from 'lucide-react'
+import { Sparkles, Play, MessageSquare, Check, Loader2, Undo2, CalendarDays, CheckCircle2, FileText, MoreVertical, CircleDashed, Lock } from 'lucide-react'
 import AsignarReunion from './AsignarReunion'
 import ReunionPopup from './ReunionPopup'
 import EntregablesDeFase from './EntregablesDeFase'
@@ -40,7 +40,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
   // La primera sin terminar es la que sigue: se resalta y arranca abierta; las demás pendientes quedan «Después» (es una guía, no un bloqueo)
   const enCurso = fase.estado !== 'HECHA' && fase.estado !== 'CERRADA'
   const siguiente = enCurso ? items.find(a => a.status !== 'DONE' && a.status !== 'CANCELLED')?.clave : undefined
-  const marco = (k: string) => (k === siguiente ? 'ring-2 ring-indigo-400/70 bg-indigo-500/[0.08]' : 'bg-white/[0.04] hover:bg-white/[0.07]')
+  const marco = (k: string) => `bg-white/[0.04] hover:bg-white/[0.07]${k === siguiente ? ' ring-1 ring-indigo-400/60' : ''}`
   const chip = (texto: string, tono: 'listo' | 'sigue' | 'mal' | 'gris') => (
     <span className="text-[10px] px-1.5 py-0.5 rounded-md flex-shrink-0 whitespace-nowrap" style={tono === 'listo' ? { color: '#6ee7b7' } : tono === 'sigue' ? { background: 'rgba(99,102,241,0.3)', color: '#c7d2fe', fontWeight: 600 } : tono === 'mal' ? { background: 'rgba(239,68,68,0.15)', color: '#fca5a5' } : { color: '#7f8a9c' }}>{texto}</span>)
 
@@ -88,7 +88,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
         if (docPend || reuPend) {
           const soloVer = !editable || fase.estado === 'CERRADA' || fase.estado === 'HECHA'
           const conSesion = a.tipo === 'AGENTE' && !!onIniciar
-          const aviso = porAceptar ? 'Por aceptar' : ['IN_PROGRESS', 'FAILED', 'BLOCKED'].includes(a.status ?? '') ? ESTADO_TAREA[a.status ?? ''] : a.clave === siguiente ? 'Sigue esta' : enCurso ? 'Después' : null
+          const aviso = porAceptar ? 'Por aceptar' : ['IN_PROGRESS', 'FAILED', 'BLOCKED'].includes(a.status ?? '') ? ESTADO_TAREA[a.status ?? ''] : null
           const principal = docPend ? (soloVer ? 'Ver' : docPend.ok ? 'Abrir' : 'Escribir') : editable ? 'Asignar' : null
           const opcion = 'flex items-center gap-1.5 text-[11px] px-3 py-1.5 w-full text-gray-200 hover:bg-white/10 disabled:opacity-50'
           return (
@@ -96,7 +96,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
               <div className="flex items-center gap-3 h-[70px]">
                 {a.clave === siguiente ? <CircleDashed size={15} aria-label="Sigue esta" className="text-indigo-300 flex-shrink-0" /> : enCurso ? <Lock size={14} aria-label="Después" className="text-[#5b6475] flex-shrink-0" /> : <CircleDashed size={15} aria-label="Pendiente" className="text-[#7f8a9c] flex-shrink-0" />}
                 <p title={a.titulo} className="flex-1 min-w-0 ml-[3px] text-[11px] text-gray-200 leading-snug line-clamp-3">{a.titulo}</p>
-                {aviso && chip(aviso, a.status === 'FAILED' ? 'mal' : a.clave === siguiente ? 'sigue' : 'gris')}
+                {aviso && chip(aviso, a.status === 'FAILED' ? 'mal' : 'gris')}
                 {principal && (
                   <button disabled={ocup} onClick={() => { if (docPend) window.dispatchEvent(new CustomEvent('abrir-documento', { detail: { proyectoId, fase: fase.clave, clave: docPend.clave, titulo: docPend.titulo } })); else setReunionDe(a) }}
                     title={docPend ? `${principal} el documento` : 'Asignar o crear la reunión'} className="text-[10px] leading-4 px-2 py-0.5 rounded-md flex-shrink-0 disabled:opacity-50" style={{ background: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.4)', color: '#fed7aa', fontWeight: 500 }}>{principal}</button>)}
@@ -161,44 +161,42 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
         const desplegada = expandida === a.clave || (expandida === null && a.clave === siguiente)
         const esSiguiente = a.clave === siguiente
         const alternar = () => setExpandida(desplegada ? '' : a.clave)
+        const conIA = abierta && a.tipo === 'AGENTE' && !investigar && !!onIniciar
+        const conReunion = (abierta || reunionSinRegistrar) && editable && /reunion/i.test(a.entregable?.clave ?? '')
+        const aviso = porAceptar ? 'Por aceptar' : ['IN_PROGRESS', 'FAILED', 'BLOCKED', 'CANCELLED'].includes(a.status ?? '') ? ESTADO_TAREA[a.status ?? ''] : !a.creada ? 'Aún no creada' : null
+        const opcion = 'flex items-center gap-1.5 text-[11px] px-3 py-1.5 w-full text-gray-200 hover:bg-white/10 disabled:opacity-50'
+        const trabajar = () => { if (sesion) onAbrirSesion?.(sesion.id); else void iniciar(a) }
+        const hayMenu = conIA || !!investigar || conReunion || (abierta && editable) || (hecha && a.creada)
         return (
-          <div key={a.clave} className={`rounded-lg px-3 transition-colors ${desplegada ? 'pb-2.5' : ''} ${marco(a.clave)}`}>
-            <div title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className="flex items-center gap-3 h-[70px] cursor-pointer" tabIndex={0} aria-expanded={desplegada}
-              onClick={alternar} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); alternar() } }}>
-              {hecha ? <CheckCircle2 size={15} aria-label="Hecha" className="text-emerald-400 flex-shrink-0" /> : enCurso && !esSiguiente ? <Lock size={14} aria-label="Después" className="text-[#5b6475] flex-shrink-0" /> : a.tipo === 'AGENTE' ? <Bot size={15} className="text-indigo-300 flex-shrink-0" /> : <User size={15} className="text-amber-300 flex-shrink-0" />}
-              <div className="min-w-0 flex-1">
-                <p title={a.titulo} className={`ml-[3px] text-[11px] leading-snug line-clamp-3 ${esSiguiente ? 'text-white font-semibold' : 'text-gray-200'}`}>{a.titulo}</p>
-              </div>
-              {porAceptar ? chip('Por aceptar', 'sigue') : hecha ? chip('Listo', 'listo') : a.status === 'FAILED' ? chip('Fallida', 'mal') : ['IN_PROGRESS', 'BLOCKED', 'CANCELLED'].includes(a.status ?? '') ? chip(ESTADO_TAREA[a.status ?? ''], 'gris') : esSiguiente ? chip('Sigue esta', 'sigue') : enCurso ? chip('Después', 'gris') : chip(a.creada ? (ESTADO_TAREA[a.status ?? ''] ?? '') : 'Aún no creada', 'gris')}
+          <div key={a.clave} title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className={`rounded-lg px-3 transition-colors ${marco(a.clave)}`}>
+            <div className="flex items-center gap-3 h-[70px] cursor-pointer" tabIndex={0} aria-expanded={desplegada}
+              onClick={alternar} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); alternar() } }}>
+              {hecha ? <CheckCircle2 size={15} aria-label="Hecha" className="text-emerald-400 flex-shrink-0" /> : enCurso && !esSiguiente ? <Lock size={14} aria-label="Después" className="text-[#5b6475] flex-shrink-0" /> : <CircleDashed size={15} aria-label={esSiguiente ? 'Sigue esta' : 'Pendiente'} className={`${esSiguiente ? 'text-indigo-300' : 'text-[#7f8a9c]'} flex-shrink-0`} />}
+              <p title={a.titulo} className="flex-1 min-w-0 ml-[3px] text-[11px] text-gray-200 leading-snug line-clamp-3">{a.titulo}</p>
+              {aviso && chip(aviso, porAceptar ? 'sigue' : a.status === 'FAILED' ? 'mal' : 'gris')}
+              {esSiguiente && conIA && (
+                <button disabled={ocup} onClick={e => { e.stopPropagation(); trabajar() }} title={sesion ? 'Abrir la sesión de IA' : 'Iniciar con IA'} className="text-[10px] leading-4 px-2 py-0.5 rounded-md flex-shrink-0 disabled:opacity-50" style={{ background: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.4)', color: '#fed7aa', fontWeight: 500 }}>{sesion ? 'Abrir' : 'Iniciar'}</button>)}
+              {hayMenu && (
+                <div className="relative flex-shrink-0" onClick={e => e.stopPropagation()} onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setMenu(null) }} onKeyDown={e => { if (e.key === 'Escape') setMenu(null) }}>
+                  <button onClick={e => { e.currentTarget.focus(); setMenu(x => (x === a.clave ? null : a.clave)) }} title="Más opciones" aria-label="Más opciones" aria-expanded={menu === a.clave}
+                    className="flex items-center justify-center w-6 h-7 rounded-lg text-[#7f8a9c] hover:text-gray-200 hover:bg-white/10">{ocup ? <Loader2 size={14} className="animate-spin" /> : <MoreVertical size={14} />}</button>
+                  {menu === a.clave && (
+                    <div className="absolute right-0 top-full mt-1 z-20 rounded-lg py-1 whitespace-nowrap" style={{ background: '#1b2130', border: '1px solid rgba(255,255,255,0.12)' }}>
+                      {conIA && <button disabled={ocup} onClick={() => { setMenu(null); trabajar() }} className={opcion}>{sesion ? <><MessageSquare size={11} /> Abrir la sesión</> : <><Play size={11} /> Iniciar con IA</>}</button>}
+                      {investigar && <button onClick={() => { setMenu(null); onInvestigar?.() }} className={opcion}><Sparkles size={11} /> Investigar la empresa</button>}
+                      {conReunion && <button disabled={ocup} onClick={() => { setMenu(null); setReunionDe(a) }} className={opcion}><CalendarDays size={11} /> Asignar reunión</button>}
+                      {abierta && editable && <button disabled={ocup} onClick={() => { setMenu(null); setExpandida(a.clave); setCerrando(a.clave); setEvidencia(''); setError(null) }} className={opcion}><Check size={11} /> Marcar hecha</button>}
+                      {hecha && a.creada && <button disabled={ocup} onClick={() => { setMenu(null); void enviar(a, 'reabrir') }} className={opcion}><Undo2 size={11} /> Reabrir</button>}
+                    </div>)}
+                </div>)}
             </div>
 
-            {desplegada && (
-              <div className="mt-2 pl-[22px] space-y-1.5" onClick={e => e.stopPropagation()}>
-                {a.entregable && <EntregablesDeFase key={a.entregable.clave} proyectoId={proyectoId} fase={fase} editable={editable} solo={a.entregable.clave} embebido onCambio={() => onCambio?.()} onAbrirArtefacto={onAbrirArtefacto} onAbrirFicha={onAbrirFicha} onAbrirLead={onAbrirLead} sesiones={sesiones} />}
-
-                {investigar && (
-                  <button onClick={onInvestigar} title="La IA propone razón social, NIT, sector, ciudad y país para que los confirmes" className="flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg flex-shrink-0" style={{ background: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.4)', color: '#fed7aa', fontWeight: 600 }}>
-                    <Sparkles size={11} /> Investigar la empresa</button>)}
-
+            {desplegada && a.entregable && (
+              <div className="pl-[27px] pb-2.5 empty:hidden">
+                <EntregablesDeFase key={a.entregable.clave} proyectoId={proyectoId} fase={fase} editable={editable} solo={a.entregable.clave} embebido onCambio={() => onCambio?.()} onAbrirArtefacto={onAbrirArtefacto} onAbrirFicha={onAbrirFicha} onAbrirLead={onAbrirLead} sesiones={sesiones} />
               </div>)}
 
-            {desplegada && (abierta || (hecha && a.creada)) && (
-              <div className="flex items-center gap-1.5 mt-2 pl-[22px] flex-wrap">
-                {abierta && a.tipo === 'AGENTE' && !investigar && onIniciar && (sesion
-                  ? <button onClick={() => onAbrirSesion?.(sesion.id)} className="flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg text-indigo-200" style={{ background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.3)' }}><MessageSquare size={11} /> Abrir la sesión</button>
-                  : <button disabled={ocup} onClick={() => void iniciar(a)} title="Abre una sesión de IA que trabaja esta actividad; al cerrarla, la actividad queda hecha" className="flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg text-white disabled:opacity-50" style={{ background: 'rgba(99,102,241,0.85)' }}>
-                    {ocup ? <Loader2 size={11} className="animate-spin" /> : <Play size={11} />} Iniciar con IA</button>)}
-                {(abierta || reunionSinRegistrar) && editable && /reunion/i.test(a.entregable?.clave ?? '') && (
-                  <button disabled={ocup} onClick={() => setReunionDe(a)} title="Asigna una reunión del calendario (también pasada) o crea una nueva" className="flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg disabled:opacity-50" style={{ background: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.4)', color: '#fed7aa', fontWeight: 600 }}>
-                    <CalendarDays size={11} /> Asignar o crear reunión</button>)}
-                {abierta && cerrando !== a.clave && (
-                  <button disabled={ocup} onClick={() => { setCerrando(a.clave); setEvidencia(''); setError(null) }} className="flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg text-gray-200 disabled:opacity-50" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.15)' }}>
-                    <Check size={11} /> Marcar hecha</button>)}
-                {hecha && (
-                  <button disabled={ocup} onClick={() => void enviar(a, 'reabrir')} className="flex items-center gap-1 text-[10px] text-[#7f8a9c] hover:text-gray-200 disabled:opacity-50"><Undo2 size={10} /> Reabrir</button>)}
-              </div>)}
-
-            {desplegada && cerrando === a.clave && formCerrar(a)}
+            {cerrando === a.clave && <div className="pb-2.5">{formCerrar(a)}</div>}
           </div>)
       })}
       {error && <p className="text-[11px] text-red-300">{error}</p>}

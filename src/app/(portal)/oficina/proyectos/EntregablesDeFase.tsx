@@ -101,7 +101,7 @@ export default function EntregablesDeFase({ proyectoId, fase, editable, onCambio
                  { nombre: 'Modelo de datos', ok: r.ok || num(/(\d+) entidad/) > 0, cuenta: num(/(\d+) entidad/), ir: onAbrirArtefacto && (() => onAbrirArtefacto('diseno')) }]
               : abrir ? [{ nombre: r.titulo, ok: r.ok, ir: abrir }] : []
             return filas.map(f => (
-              <button key={f.nombre} type="button" onClick={f.ir} disabled={!f.ir} className="flex items-center gap-2 w-full text-left px-2.5 py-2 mb-1 last:mb-0 rounded-md bg-black/25 hover:bg-white/10 transition-colors">
+              <button key={f.nombre} type="button" onClick={f.ir} disabled={!f.ir} className="flex items-center gap-2 w-full text-left py-1 rounded-md hover:bg-white/10 transition-colors">
                 {f.ok ? <Check size={13} className="text-emerald-400 flex-shrink-0" /> : <Circle size={13} className="text-amber-300 flex-shrink-0" />}
                 <span className="flex-1 min-w-0 truncate text-[11px] text-gray-200">{f.nombre}</span>
                 {!!f.cuenta && <span className="text-[10px] text-[#7f8a9c]">{f.cuenta}</span>}
