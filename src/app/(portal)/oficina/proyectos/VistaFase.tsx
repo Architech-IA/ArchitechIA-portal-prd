@@ -223,6 +223,9 @@ export default function VistaFase({ onIniciarActividad, onNuevaGeneral, creandoG
           <div className="space-y-4">
             <div>
               <p className="text-[10px] uppercase tracking-wide text-[#7f8a9c] mb-1.5">Actividades · {(fase.requeridos ?? []).filter(r => r.ok).length} de {(fase.requeridos ?? []).length} entregables cumplidos</p>
+              <div className="h-1 rounded-full bg-white/[0.08] mb-2" role="progressbar" aria-valuemin={0} aria-valuemax={(fase.requeridos ?? []).length} aria-valuenow={(fase.requeridos ?? []).filter(r => r.ok).length}>
+                <div className="h-1 rounded-full bg-emerald-400 transition-all" style={{ width: `${(fase.requeridos ?? []).length ? ((fase.requeridos ?? []).filter(r => r.ok).length / (fase.requeridos ?? []).length) * 100 : 0}%` }} />
+              </div>
               <ActividadesDeFase editable={puede} onAbrirArtefacto={onAbrirArtefacto} onAbrirFicha={onAbrirFicha} onAbrirLead={onAbrirLead} fase={fase} proyectoId={proyectoId} sesiones={sesiones} onInvestigar={onInvestigarEmpresa} onIniciar={onIniciarActividad ? a => onIniciarActividad(a) : undefined} onAbrirSesion={id => onElegirSesion?.(id)} onCambio={onCambio} />
             </div>
             <div>
