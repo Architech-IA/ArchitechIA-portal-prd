@@ -55,8 +55,8 @@ export default function RevisionSpec({ base, editable, onPropuesta }: { base: st
 
   if (!rev) return null
   const preguntas = rev.preguntas ?? []
-  const boton = 'text-[12px] px-3 py-1.5 rounded-lg text-gray-200 border border-white/15 bg-white/5 disabled:opacity-40'
-  const naranja = 'text-[12px] px-3.5 py-1.5 rounded-lg text-white font-semibold disabled:opacity-50'
+  const boton = 'text-[12px] px-3 py-1.5 rounded-lg text-gray-200 border border-white/15 bg-white/5 transition hover:bg-white/15 hover:border-white/30 disabled:opacity-40 disabled:pointer-events-none'
+  const naranja = 'text-[12px] px-3.5 py-1.5 rounded-lg text-white font-semibold transition hover:brightness-110 hover:shadow-lg disabled:opacity-50'
   const conPreguntas = preguntas.length > 0 && (rev.estado === 'preguntas' || rev.estado === 'error')
   const pastilla = rev.estado === 'sin_revisar' ? 'Revisar si se puede construir'
     : rev.estado === 'revisando' ? 'Revisando la spec… (1 a 3 min)'
@@ -74,16 +74,16 @@ export default function RevisionSpec({ base, editable, onPropuesta }: { base: st
   return createPortal(<>
     <div className="fixed z-[55] left-1/2 -translate-x-1/2 bottom-6">
       <button onClick={() => { if (rev.estado === 'sin_revisar') void lanzar(); else setAbierta(true) }} disabled={trabajando}
-        className="flex items-center gap-2 whitespace-nowrap text-[13px] font-semibold text-white px-4 py-2.5 rounded-full shadow-2xl" style={{ background: trabajando ? '#334155' : '#ea6a1f' }}>
+        className="flex items-center gap-2 whitespace-nowrap text-[13px] font-semibold text-white px-4 py-2.5 rounded-full shadow-2xl transition duration-200 hover:-translate-y-0.5 hover:scale-[1.03] hover:brightness-110 disabled:pointer-events-none motion-reduce:transform-none" style={{ background: trabajando ? '#334155' : '#ea6a1f' }}>
         {trabajando ? <Loader2 size={15} className="animate-spin" /> : <ListChecks size={15} />}{pastilla}</button>
       {error && !abierta && <p className="text-[11px] text-red-300 text-center mt-1">{error}</p>}
     </div>
     {abierta && !trabajando && (
-      <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.65)' }} onClick={e => { if (e.target === e.currentTarget) setAbierta(false) }}>
-        <div role="dialog" aria-label="Datos que faltan en la spec" className="w-full max-w-xl max-h-[90vh] overflow-y-auto p-5" style={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 16 }}>
+      <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' }} onClick={e => { if (e.target === e.currentTarget) setAbierta(false) }}>
+        <div role="dialog" aria-label="Datos que faltan en la spec" className="w-full max-w-xl max-h-[90vh] overflow-y-auto p-5" style={{ background: 'rgba(15,23,42,0.55)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 24, backdropFilter: 'blur(40px) saturate(180%)', WebkitBackdropFilter: 'blur(40px) saturate(180%)', boxShadow: '0 8px 64px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08)' }}>
           <div className="flex items-center gap-2">
             <p className="text-[11px] text-[#94a3b8] flex-1">{p ? `Pregunta ${paso + 1} de ${total} · ${p.tipo === 'negocio' ? 'Del negocio' : 'Decisión'}` : 'Revisión de la spec'}</p>
-            <button onClick={() => setAbierta(false)} aria-label="Cerrar" className="text-[#94a3b8] p-1"><X size={16} /></button>
+            <button onClick={() => setAbierta(false)} aria-label="Cerrar" className="text-[#94a3b8] p-1 rounded-lg transition hover:bg-white/10 hover:text-gray-100"><X size={16} /></button>
           </div>
           {conPreguntas && <div className="h-1.5 rounded-full bg-white/10 mt-1 mb-4"><div className="h-full rounded-full" style={{ width: `${Math.min(paso + 1, total) / total * 100}%`, background: '#f97316' }} /></div>}
           {(error || rev.estado === 'error') && <p className="text-[12px] text-red-300 mb-2">{error || rev.error}</p>}
@@ -91,7 +91,7 @@ export default function RevisionSpec({ base, editable, onPropuesta }: { base: st
             <p className="text-[15px] text-gray-100 leading-snug">{p.pregunta}</p>
             {p.porque && <p className="text-[11px] text-[#7f8a9c] mt-1.5">{p.porque}</p>}
             <div className="space-y-1.5 mt-3">{[...new Set([p.sugerida, ...p.opciones].filter(Boolean))].map(o => (
-              <button key={o} onClick={() => avanzar(p, { accion: 'responder', respuesta: o })} className="w-full text-left text-[12px] text-gray-200 px-3 py-2 rounded-lg" style={{ background: r.accion === 'responder' && r.respuesta === o ? 'rgba(16,185,129,0.22)' : 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}>
+              <button key={o} onClick={() => avanzar(p, { accion: 'responder', respuesta: o })} className="w-full text-left text-[12px] text-gray-200 px-3 py-2 rounded-xl transition hover:brightness-150 hover:translate-x-0.5" style={{ background: r.accion === 'responder' && r.respuesta === o ? 'rgba(16,185,129,0.22)' : 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)' }}>
                 {o}{p.sugerida === o && <span className="text-[10px] text-[#7f8a9c]"> · sugerida</span>}</button>))}</div>
             <textarea key={p.id} value={r.accion === 'responder' ? r.respuesta : ''} onChange={e => poner(p, { accion: 'responder', respuesta: e.target.value })} rows={3} aria-label={`Respuesta: ${p.pregunta}`} placeholder="O escribe otra respuesta" className="w-full mt-2 text-[12px] text-gray-100 px-3 py-2 rounded-lg bg-white/5 border border-white/10 outline-none" />
             <div className="flex flex-wrap items-center gap-2 mt-3">
@@ -115,7 +115,7 @@ export default function RevisionSpec({ base, editable, onPropuesta }: { base: st
                 <button onClick={() => void navigator.clipboard.writeText(rev.paraCliente!.map(q => `- ${q}`).join('\n'))} className={`${boton} flex items-center gap-1`}><Copy size={11} /> Copiar</button></div>
               <ul className="list-disc pl-4 mt-1">{rev.paraCliente.map(q => <li key={q}>{q}</li>)}</ul>
             </div>)}
-          {editable && <button onClick={() => { setAbierta(false); void lanzar() }} className="mt-4 text-[11px] text-indigo-300 underline">Revisar la spec de nuevo</button>}
+          {editable && <button onClick={() => { setAbierta(false); void lanzar() }} className="mt-4 text-[11px] text-indigo-300 underline transition hover:text-indigo-100">Revisar la spec de nuevo</button>}
         </div>
       </div>)}
   </>, document.body)
