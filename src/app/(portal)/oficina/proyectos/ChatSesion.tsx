@@ -14,6 +14,16 @@ import ConfirmacionIA, { type AccionIA } from './ConfirmacionIA'
 const POLL_RAPIDO = 1500
 const POLL_LENTO = 12000
 
+// Algunas actividades tienen partes que se pueden lanzar por separado desde /tasks
+type Lanzable = FaseActividadVista & { parte?: string; instruccion?: string }
+const PARTES: Record<string, { parte: string; titulo: string; instruccion: string }[]> = {
+  esbozo_arquitectura: [
+    { parte: 'diagrama', titulo: 'Diagrama de arquitectura', instruccion: 'Trabajemos SOLO el diagrama de arquitectura (artefacto «arquitectura»), según la spec de la demo: pocas piezas y las integraciones marcadas como simuladas. Léelo antes con leer_artefacto y deja el resultado como propuesta con proponer_cambio_artefacto. No toques el modelo de datos.' },
+    { parte: 'modelo', titulo: 'Modelo de datos', instruccion: 'Trabajemos SOLO el modelo de datos (entidades con sus atributos y relaciones, en el diseño técnico), según la spec de la demo. Léelo antes con leer_artefacto y deja el resultado como propuesta con proponer_cambio_artefacto. No toques el diagrama de arquitectura.' },
+  ],
+}
+const claveDe = (a: Lanzable) => (a.parte ? `${a.clave}:${a.parte}` : a.clave)
+
 export default function ChatSesion({ proyectoId, sesion, yo, onCambio, onAbrirSesion, onSesion, onAbrirPanel, rolInfo, acciones, cabeceraEn, actividades }: {
   // Actividades de la fase de esta sesión: se ofrecen al escribir /tasks
   actividades?: FaseActividadVista[]
@@ -42,8 +52,10 @@ export default function ChatSesion({ proyectoId, sesion, yo, onCambio, onAbrirSe
   // Menú de comandos: se abre al escribir «/» y reúne /tasks, /backlog y /close
   const [cmdMenu, setCmdMenu] = useState<{ q: string; ini: number; fin: number } | null>(null)
   const [selCmd, setSelCmd] = useState(0)
-  const [lanzar, setLanzar] = useState<FaseActividadVista[]>([])
-  const opcionesMenu = (actividades ?? []).filter(a => a.creada && a.status !== 'CANCELLED' && (!menu?.q || a.titulo.toLowerCase().includes(menu.q.toLowerCase())))
+  const [lanzar, setLanzar] = useState<Lanzable[]>([])
+  const opcionesMenu: Lanzable[] = (actividades ?? []).filter(a => a.creada && a.status !== 'CANCELLED')
+    .flatMap((a): Lanzable[] => [a, ...(PARTES[a.clave] ?? []).map(p => ({ ...a, ...p }))])
+    .filter(a => !menu?.q || a.titulo.toLowerCase().includes(menu.q.toLowerCase()))
   function detectarMenu(valor: string, pos: number) {
     const antes = valor.slice(0, pos)
     const m = antes.match(/(^|\s)\/tasks(?:\s+(\S*))?$/)
@@ -53,15 +65,16 @@ export default function ChatSesion({ proyectoId, sesion, yo, onCambio, onAbrirSe
     if (!c) { setCmdMenu(null); return }
     setCmdMenu({ q: c[2], ini: antes.length - c[0].length + c[1].length, fin: pos }); setSelCmd(0)
   }
-  function elegirActividad(a: FaseActividadVista) {
+  function elegirActividad(a: Lanzable) {
     if (!menu) return
     const resto = input.slice(menu.fin)
     const antes = input.slice(0, menu.ini)
     const nuevo = (antes + (antes && resto && !antes.endsWith(' ') && !resto.startsWith(' ') ? ' ' : '') + resto)
-    setInput(nuevo); setLanzar(prev => (prev.some(x => x.clave === a.clave) ? prev : [...prev, a])); setMenu(null)
+    setInput(nuevo); setLanzar(prev => (prev.some(x => claveDe(x) === claveDe(a)) ? prev : [...prev, a])); setMenu(null)
     setTimeout(() => { inputRef.current?.focus(); inputRef.current?.setSelectionRange(antes.length, antes.length) }, 0)
   }
-  const textoActividad = (a: FaseActividadVista) => {
+  const textoActividad = (a: Lanzable) => {
+    if (a.instruccion) return a.instruccion
     if (a.tipo !== 'AGENTE') return `Ayúdame a preparar esta actividad de la fase, que hace una persona: «${a.titulo}». Dame un borrador o una guía para llevarla a cabo.`
     const donde = a.destino === 'ficha' ? 'El resultado va en la ficha del cliente: usa tu herramienta proponer_ficha_cliente; yo confirmo los datos.' : a.destino === 'documento' && a.entregable ? `El resultado va en el documento «${a.entregable.titulo}» (entregable «${a.entregable.clave}»): redáctalo COMPLETO en Markdown y déjalo con tu herramienta proponer_documento; yo lo reviso y lo acepto.` : a.destino === 'prd' ? 'El resultado va en el PRD: cuando esté listo genero la propuesta con «Proponer PRD» y yo la acepto.' : a.destino ? `El resultado va en el artefacto «${a.destino}»: redáctalo completo para que yo lo lleve ahí.` : ''
     return `Trabajemos esta actividad de la fase: «${a.titulo}».${a.entregable ? ` Produce el entregable «${a.entregable.titulo}». ${donde}` : ''} Empieza con lo que ya sabes del proyecto y dime qué te falta.`
@@ -509,9 +522,9 @@ export default function ChatSesion({ proyectoId, sesion, yo, onCambio, onAbrirSe
         {lanzar.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mb-1.5">
             {lanzar.map(a => (
-              <span key={a.clave} className="text-[11px] px-2 py-1 rounded-lg flex items-center gap-1.5 text-indigo-200" style={{ background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.35)' }} title={a.titulo}>
+              <span key={claveDe(a)} className="text-[11px] px-2 py-1 rounded-lg flex items-center gap-1.5 text-indigo-200" style={{ background: 'rgba(99,102,241,0.15)', border: '1px solid rgba(99,102,241,0.35)' }} title={a.titulo}>
                 <Zap size={11} /> <span className="max-w-[260px] truncate">{a.titulo}</span>
-                <button onClick={() => setLanzar(prev => prev.filter(x => x.clave !== a.clave))} aria-label="Quitar la actividad" className="text-indigo-300/70 hover:text-gray-100"><X size={10} /></button>
+                <button onClick={() => setLanzar(prev => prev.filter(x => claveDe(x) !== claveDe(a)))} aria-label="Quitar la actividad" className="text-indigo-300/70 hover:text-gray-100"><X size={10} /></button>
               </span>))}
           </div>)}
         <div className="relative">
@@ -534,14 +547,14 @@ export default function ChatSesion({ proyectoId, sesion, yo, onCambio, onAbrirSe
                 const est = a.status === 'DONE' ? 'Hecha' : a.status === 'IN_PROGRESS' ? 'En curso' : a.status === 'BLOCKED' ? 'Bloqueada' : 'En cola'
                 const destino = destinoTexto(a.destino)
                 return (
-                  <div key={a.clave} role="option" aria-selected={i === selMenu} onMouseDown={e => { e.preventDefault(); elegirActividad(a) }} onMouseEnter={() => setSelMenu(i)}
-                    className="flex items-start gap-2.5 px-3 py-2 cursor-pointer border-b border-white/5 last:border-b-0" style={{ background: i === selMenu ? 'rgba(255,255,255,0.07)' : 'transparent' }}>
+                  <div key={claveDe(a)} role="option" aria-selected={i === selMenu} onMouseDown={e => { e.preventDefault(); elegirActividad(a) }} onMouseEnter={() => setSelMenu(i)}
+                    className={`flex items-start gap-2.5 py-2 pr-3 cursor-pointer border-b border-white/5 last:border-b-0 ${a.parte ? 'pl-9' : 'pl-3'}`} style={{ background: i === selMenu ? 'rgba(255,255,255,0.07)' : 'transparent' }}>
                     {a.tipo === 'AGENTE' ? <Bot size={14} className="text-indigo-300 mt-0.5 flex-shrink-0" /> : <User size={14} className="text-amber-300 mt-0.5 flex-shrink-0" />}
                     <div className="min-w-0 flex-1">
                       <p className="text-[12px] text-gray-100 leading-snug">{a.titulo}</p>
-                      <p className="text-[10px] text-[#7f8a9c] mt-0.5">{a.tipo === 'AGENTE' ? 'Agente' : 'Persona · preparar con IA'}{destino && a.tipo === 'AGENTE' ? ` · el resultado va a ${destino}` : ''}</p>
+                      {!a.parte && <p className="text-[10px] text-[#7f8a9c] mt-0.5">{a.tipo === 'AGENTE' ? 'Agente' : 'Persona · preparar con IA'}{destino && a.tipo === 'AGENTE' ? ` · el resultado va a ${destino}` : ''}</p>}
                     </div>
-                    <span className="text-[10px] px-1.5 py-0.5 rounded-full flex-shrink-0" style={a.status === 'DONE' ? { background: 'rgba(16,185,129,0.15)', color: '#6ee7b7' } : { background: 'rgba(255,255,255,0.07)', color: '#9ca3af' }}>{est}</span>
+                    {!a.parte && <span className="text-[10px] px-1.5 py-0.5 rounded-full flex-shrink-0" style={a.status === 'DONE' ? { background: 'rgba(16,185,129,0.15)', color: '#6ee7b7' } : { background: 'rgba(255,255,255,0.07)', color: '#9ca3af' }}>{est}</span>}
                   </div>)
               })}
               <div className="px-3 py-1.5 text-[10px] text-[#6b7686] border-t border-white/5" style={{ background: 'rgba(255,255,255,0.03)' }}>↑↓ elegir · Enter inserta · Esc cierra · se agrega al mensaje, no reemplaza lo escrito</div>
