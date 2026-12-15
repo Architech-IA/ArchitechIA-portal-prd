@@ -674,7 +674,7 @@ export default function ArchitectureCanvas({ nodes, connections, onChange, fanta
             background: `radial-gradient(circle, rgba(255,255,255,0.06) 1px, transparent 1px) ${view.x}px ${view.y}px / ${CELDA * view.scale}px ${CELDA * view.scale}px, #0a0a1c`,
           }}
         >
-          {nodes.length === 0 && (
+          {nodes.length === 0 && !fantasmas?.nodes.length && (
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
               <p className="text-[#7f8a9c] text-sm">Agrega componentes desde los botones de arriba y arrástralos al lienzo.</p>
             </div>
