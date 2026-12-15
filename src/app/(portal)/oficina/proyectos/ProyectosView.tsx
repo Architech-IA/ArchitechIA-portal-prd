@@ -116,12 +116,12 @@ export default function ProyectosView({ initialProyectoId, initialArtefacto, abr
   // Tarjetas de artefactos en el chat: la clave del servidor no siempre es la de la pestaña
   useEffect(() => {
     const tabs: Record<string, TabKey> = { prd: 'prd', disenoTecnico: 'diseno', planEjecucion: 'plan-ejec', arquitectura: 'arquitectura', cronograma: 'cronograma', diagramas: 'diagramas', planTrabajo: 'plan' }
-    const h = (e: Event) => { const d = (e as CustomEvent).detail as { proyectoId: string; clave: string }; const t = d && d.proyectoId === pidRef.current ? tabs[d.clave] : undefined; if (t) { setTabArt(t); setHubAbierto(true); setVista('art:' + t); setPanel('artefactos'); setPanelAbierto(true) } }
+    const h = (e: Event) => { const d = (e as CustomEvent).detail as { proyectoId: string; clave: string }; const t = d && d.proyectoId === pidRef.current ? tabs[d.clave] : undefined; if (t) { setTabArt(t); setHubAbierto(true); setVista('art:' + t); setPanel('artefactos'); setPanelAbierto(false) } }
     window.addEventListener('abrir-artefacto', h); return () => window.removeEventListener('abrir-artefacto', h)
   }, [])
   const tabVista = vista.startsWith('art:') ? (vista.slice(4) as TabKey) : null
   const nPropuestas = Object.values(metaArt).reduce((n, m) => n + (m.propuestas || 0), 0)
-  const irArtefacto = useCallback((t: TabKey) => { setTabArt(t); setHubAbierto(true); setVista('art:' + t); setPanel('artefactos'); setPanelAbierto(true) }, [])
+  const irArtefacto = useCallback((t: TabKey) => { setTabArt(t); setHubAbierto(true); setVista('art:' + t); setPanel('artefactos'); setPanelAbierto(false) }, []) // se abre con el panel derecho oculto: el artefacto usa todo el ancho
   const [faseNueva, setFaseNueva] = useState<string | null>(null)
   const [rolSel, setRolSel] = useState<string | null>(null) // null = el primero de la fase; '' = libre
   const [creandoRol, setCreandoRol] = useState<string | null>(null)
@@ -555,11 +555,11 @@ export default function ProyectosView({ initialProyectoId, initialArtefacto, abr
             })()}
           </div>
           <div className="flex-1 overflow-y-auto min-h-0">
-            {panel === 'artefactos' && <PanelArtefactos activo={tabVista} onIr={irArtefacto} meta={metaArt} onAbrirFicha={() => setFichaAbierta(true)}
+            {panel === 'artefactos' && <PanelArtefactos activo={tabVista} onIr={t => { irArtefacto(t); setPanelAbierto(true) }} meta={metaArt} onAbrirFicha={() => setFichaAbierta(true)}
               proyecto={(proyecto?.tipo ?? fasesRes?.solucion?.tipo) ? { id: pid, tipo: (proyecto?.tipo ?? fasesRes?.solucion?.tipo) as string, onCambio: refrescar, avisos: avisosN, onResumen: () => setResumenAbierto(true), estiloDisponible } : null}
               ficha={fichaResumen && (fichaResumen.existe || (fasesRes?.fases ?? []).some(x => (x.requeridos ?? []).some(r => r.tipo === 'ficha_cliente'))) ? fichaResumen : null} />}
             {panel === 'contexto' && <PanelContexto proyectoId={pid} sesion={sesionFull && sesionFull.id === sid ? sesionFull : null} onSesion={setSesionFull} />}
-            {panel === 'propuestas' && <PanelPropuestas key={nPropuestas} proyectoId={pid} onAbrir={irArtefacto} />}
+            {panel === 'propuestas' && <PanelPropuestas key={nPropuestas} proyectoId={pid} onAbrir={t => { irArtefacto(t); setPanelAbierto(true) }} />}
             {panel === 'memoria' && <PanelMemoria proyectoId={pid} onCambio={refrescar} />}
             {panel === 'adjuntos' && <PanelAdjuntos proyectoId={pid} onCambio={refrescar} />}
             {panel === 'buscar' && <PanelBuscar proyectoId={pid} onAbrirSesion={id => setSid(id)} onAbrirPanel={p => setPanel(p)} />}

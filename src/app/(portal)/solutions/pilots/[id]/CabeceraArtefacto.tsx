@@ -10,7 +10,9 @@ interface Comentario { id: string; autorNombre: string; texto: string; resuelto:
 interface Version { version: number; motivo: string | null; usuarioNombre: string | null; chars: number; createdAt: string }
 
 /** Cabecera común de todo artefacto: nombre, estado, comentarios, historial y aprobación. Funciona igual para un PRD, un lienzo o un cronograma. */
-export default function CabeceraArtefacto({ solucionId, clave, titulo, Icono, meta, esAdmin, sucio, otrosCambios, guardando, onGuardar, onCambio, onRestaurar }: {
+export default function CabeceraArtefacto({ solucionId, clave, titulo, Icono, meta, esAdmin, sucio, otrosCambios, guardando, onGuardar, onCambio, onRestaurar, extra }: {
+  /** Acción adicional en la misma fila (p. ej. editar la información de la solución). */
+  extra?: React.ReactNode
   solucionId: string
   clave: string | null
   titulo: string
@@ -52,6 +54,7 @@ export default function CabeceraArtefacto({ solucionId, clave, titulo, Icono, me
         {meta?.estado === 'APROBADO' && meta.aprobacion?.porNombre && <span className="text-[11px] text-gray-500">por {meta.aprobacion.porNombre}{meta.aprobacion.en ? ` · ${fechaCorta(meta.aprobacion.en)}` : ''}</span>}
         {meta?.estado === 'EN_REVISION' && meta.reabierto && <span className="text-[11px] text-amber-400/80">volvió a revisión tras una edición</span>}
         <span className="flex-1" />
+        {extra}
         {sucio && <span className="text-[11px] text-orange-400 flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-orange-400" />Sin guardar</span>}
         {clave && (
           <>

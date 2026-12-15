@@ -2071,13 +2071,6 @@ export default function HubSolucion({ params: paramsProp, idDirecto, embebido = 
       </div>}
 
       <div className="p-4 space-y-4">
-        {embebido && (
-          <div className="flex items-center justify-end">
-            <button type="button" onClick={() => setEditOpen(true)} className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-white/10 text-[11px] text-slate-400 hover:text-white hover:bg-white/5 transition-colors">
-              <PenLine size={11} /> Editar información de la solución
-            </button>
-          </div>
-        )}
         <CabeceraArtefacto
           solucionId={id}
           clave={CLAVE_DE_TAB[activeTab] ?? null}
@@ -2091,6 +2084,11 @@ export default function HubSolucion({ params: paramsProp, idDirecto, embebido = 
           onGuardar={() => void handleSave()}
           onCambio={c => void refrescarArtefacto(c)}
           onRestaurar={restaurarArtefacto}
+          extra={embebido ? (
+            <button type="button" onClick={() => setEditOpen(true)} className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-white/10 text-[11px] text-slate-400 hover:text-white hover:bg-white/5 transition-colors">
+              <PenLine size={11} /> Editar información de la solución
+            </button>
+          ) : null}
         />
         {/* Mismo tratamiento "premium" de liquid glass que TabbedNotes.tsx
             (Hub de Lead) — antes esta pagina usaba la clase .card estandar
