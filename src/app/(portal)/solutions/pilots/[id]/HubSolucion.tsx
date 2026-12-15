@@ -1025,6 +1025,25 @@ export default function HubSolucion({ params: paramsProp, idDirecto, embebido = 
     } finally { setArchGenerando(false) }
   }
 
+  const [disGenerando, setDisGenerando] = useState(false)
+  const [disError, setDisError] = useState<string | null>(null)
+  const [disInfo, setDisInfo] = useState<{ supuestos: string[]; fuentes: string[] } | null>(null)
+
+  async function generarDisenoIA() {
+    if (disenoTieneContenido(diseno) && !window.confirm('La IA va a reemplazar el contenido del Diseño técnico por una versión completa. ¿Continuar?')) return
+    setDisGenerando(true); setDisError(null)
+    try {
+      if (hayCambios && !(await handleSave({ silencioso: true }))) { setDisError('No se pudo guardar antes de generar: revisa el aviso de guardado.'); return }
+      const res = await fetch(`/api/soluciones/${id}/diseno-generate`, { method: 'POST' })
+      const d = await res.json().catch(() => ({}))
+      if (!res.ok) throw new Error(d.error || 'No se pudo generar el diseño técnico')
+      setDiseno(prev => ({ ...migrarDiseno(d.diseno ?? {}), estadoDocumento: prev.estadoDocumento }))
+      setDisInfo({ supuestos: Array.isArray(d.diseno?.supuestos) ? d.diseno.supuestos.map(String) : [], fuentes: d.fuentes || [] })
+    } catch (e) {
+      setDisError(e instanceof Error ? e.message : 'No se pudo generar el diseño técnico')
+    } finally { setDisGenerando(false) }
+  }
+
   function importHtmlFile(file: File | undefined) {
     if (!file) return
     const reader = new FileReader()
@@ -2794,6 +2813,12 @@ export default function HubSolucion({ params: paramsProp, idDirecto, embebido = 
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
+                    <button type="button" onClick={() => { void generarDisenoIA() }} disabled={disGenerando || saving || diseno.estadoDocumento === 'APROBADO'}
+                      title="Llena todo el documento con IA a partir del contexto del proyecto"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-orange-500/40 bg-orange-500/10 hover:bg-orange-500/20 text-orange-300 text-xs font-semibold transition-colors disabled:opacity-50">
+                      {disGenerando ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
+                      {disGenerando ? 'Generando…' : 'Generar con IA'}
+                    </button>
                     <RichToolbar />
                     <button type="button" onClick={() => window.print()}
                       title="Imprimir / Exportar a PDF"
@@ -2807,6 +2832,15 @@ export default function HubSolucion({ params: paramsProp, idDirecto, embebido = 
                     </button>
                   </div>
                 </div>
+
+                {disError && <p className="text-xs text-red-400 print:hidden">{disError}</p>}
+                {disInfo && (
+                  <details className="rounded-lg border border-orange-500/25 bg-orange-500/[0.06] px-3 py-1.5 text-xs text-gray-300 print:hidden">
+                    <summary className="cursor-pointer text-orange-300 font-semibold">Generado con IA · {disInfo.supuestos.length} supuestos · pulsa «Guardar» para conservarlo</summary>
+                    <ul className="list-disc pl-4 mt-2 space-y-1">{disInfo.supuestos.map((x, k) => <li key={k}>{x}</li>)}</ul>
+                    <p className="mt-2 text-gray-400">Contexto usado: {disInfo.fuentes.join(', ')}</p>
+                  </details>
+                )}
 
                 <div className="bg-white rounded-sm shadow-2xl mx-auto max-w-[840px] print:shadow-none print:rounded-none print:mx-0 print:max-w-none"
                   style={{ fontFamily: 'var(--font-archivo)' }}>
