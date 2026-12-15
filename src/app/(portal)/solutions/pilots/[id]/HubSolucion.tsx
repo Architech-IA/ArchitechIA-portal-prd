@@ -9,7 +9,7 @@ import {
   Loader2, FolderGit2, ExternalLink, Upload, Eye, Code, Wand2, List, BarChart3,
   Trash2, Save, Plus, ListPlus, AlertTriangle, Flag, ClipboardList, Play,
   Bold, Italic, Underline, AlignLeft, AlignCenter, AlignRight, AlignJustify, Printer,
-  Sparkles, X, Minimize2, Languages, CheckCircle2, Lightbulb, PenLine, Send, ChevronLeft, MessageSquare, Boxes, ClipboardCheck,
+  Sparkles, X, Minimize2, Languages, CheckCircle2, Lightbulb, PenLine, Send, ChevronLeft, MessageSquare, Boxes, ClipboardCheck, Download,
 } from 'lucide-react'
 import ArchitectureCanvas, { type ArchNode, type ArchConnection } from '@/components/ArchitectureCanvas'
 import diagramaInteractivo from './diagramaInteractivo'
@@ -1026,6 +1026,8 @@ export default function HubSolucion({ params: paramsProp, idDirecto, embebido = 
   }
 
   const [disGenerando, setDisGenerando] = useState(false)
+  const [menuDescDis, setMenuDescDis] = useState(false)
+  const [avisoDescDis, setAvisoDescDis] = useState('')
   const [disError, setDisError] = useState<string | null>(null)
   const [disInfo, setDisInfo] = useState<{ supuestos: string[]; fuentes: string[] } | null>(null)
 
@@ -2820,6 +2822,23 @@ export default function HubSolucion({ params: paramsProp, idDirecto, embebido = 
                       {disGenerando ? 'Generando…' : 'Generar con IA'}
                     </button>
                     <RichToolbar />
+                    <div className="relative">
+                      <button type="button" onClick={() => setMenuDescDis(o => !o)} aria-haspopup="menu" aria-expanded={menuDescDis} title="Descargar como"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xs font-medium transition-colors">
+                        <Download size={12} /> Descargar
+                      </button>
+                      {menuDescDis && (
+                        <div className="absolute right-0 top-full mt-1.5 z-30 w-44 rounded-xl overflow-hidden bg-slate-900 border border-white/15 shadow-xl">
+                          {([['docx', 'Word (.docx)'], ['pdf', 'PDF (.pdf)'], ['html', 'HTML (.html)'], ['md', 'Markdown (.md)']] as const).map(([f, t]) => (
+                            <button key={f} type="button" onClick={() => {
+                              setMenuDescDis(false)
+                              if (disenoDirty) { setAvisoDescDis('Tienes cambios sin guardar: la descarga usa la última versión guardada. Guarda primero.'); return }
+                              setAvisoDescDis(''); window.location.href = `/api/proyectos/${id}/diseno-tecnico/exportar?formato=${f}`
+                            }} className="w-full text-left px-3 py-2 text-[12px] text-gray-100 hover:bg-white/5 border-b border-white/5 last:border-b-0">{t}</button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                     <button type="button" onClick={() => window.print()}
                       title="Imprimir / Exportar a PDF"
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xs font-medium transition-colors">
@@ -2833,7 +2852,7 @@ export default function HubSolucion({ params: paramsProp, idDirecto, embebido = 
                   </div>
                 </div>
 
-                {disError && <p className="text-xs text-red-400 print:hidden">{disError}</p>}
+                {(disError || avisoDescDis) && <p className="text-xs text-red-400 print:hidden">{disError || avisoDescDis}</p>}
                 {disInfo && (
                   <details className="rounded-lg border border-orange-500/25 bg-orange-500/[0.06] px-3 py-1.5 text-xs text-gray-300 print:hidden">
                     <summary className="cursor-pointer text-orange-300 font-semibold">Generado con IA · {disInfo.supuestos.length} supuestos · pulsa «Guardar» para conservarlo</summary>
@@ -2842,8 +2861,9 @@ export default function HubSolucion({ params: paramsProp, idDirecto, embebido = 
                   </details>
                 )}
 
-                <div className="bg-white rounded-sm shadow-2xl mx-auto max-w-[840px] print:shadow-none print:rounded-none print:mx-0 print:max-w-none"
-                  style={{ fontFamily: 'var(--font-archivo)' }}>
+                <div className="dt-doc bg-white rounded-sm shadow-2xl mx-auto max-w-[840px] print:shadow-none print:rounded-none print:mx-0 print:max-w-none"
+                  style={{ fontFamily: "'Poppins', var(--font-archivo), sans-serif", color: '#1a1a1a' }}>
+                  <style>{`.dt-doc h1,.dt-doc h2{color:#111827 !important}.dt-doc p:not(.text-gray-400):not(.text-gray-500),.dt-doc [contenteditable],.dt-doc [contenteditable] *{color:#1a1a1a !important}`}</style>
                   <div className="px-10 sm:px-16 py-12">
                     <h1 className="text-2xl font-bold text-gray-900 mb-1">{form.nombre || 'Sin nombre'} — Diseño Técnico</h1>
                     <p className="text-gray-400 text-xs mb-8">Cómo se construye lo que define el PRD</p>
