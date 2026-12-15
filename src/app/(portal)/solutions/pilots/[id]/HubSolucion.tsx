@@ -775,6 +775,7 @@ export default function HubSolucion({ params: paramsProp, idDirecto, embebido = 
 
   const [arquitecturaHtml, setArquitecturaHtml] = useState<string | null>(null)
   const [verImportado, setVerImportado] = useState(false)
+  const [verInfoArq, setVerInfoArq] = useState(false)
   const [archView, setArchView] = useState<'canvas' | 'html'>('canvas')
   // Generacion del diagrama con IA a partir de todo el contexto de la solucion
   const [archGenerando, setArchGenerando] = useState(false)
@@ -2144,26 +2145,41 @@ export default function HubSolucion({ params: paramsProp, idDirecto, embebido = 
               </div>
               {archError && <p className="text-xs text-red-400">{archError}</p>}
               {archInfo && archView === 'canvas' && (
-                <div className="rounded-xl border border-orange-500/25 bg-orange-500/[0.06] px-4 py-3 text-xs text-gray-300 space-y-2">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="text-orange-300 font-semibold">Arquitectura generada con IA — revisa el lienzo y pulsa "Guardar cambios" para conservarla.</p>
-                    <button type="button" onClick={() => setArchInfo(null)} aria-label="Cerrar aviso" className="text-gray-500 hover:text-gray-200 flex-shrink-0"><X size={13} /></button>
-                  </div>
-                  {archInfo.resumen && <p className="leading-relaxed">{archInfo.resumen}</p>}
-                  {archInfo.supuestos.length > 0 && (
-                    <div>
-                      <p className="text-gray-500 mb-0.5">Supuestos (por falta de información):</p>
-                      <ul className="list-disc pl-4 space-y-0.5">{archInfo.supuestos.map((t, i) => <li key={i}>{t}</li>)}</ul>
-                    </div>
-                  )}
-                  {archInfo.fuentes.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                      <span className="text-gray-500">Contexto usado:</span>
-                      {archInfo.fuentes.map(f => <span key={f} className="px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[11px] text-gray-300">{f}</span>)}
-                    </div>
-                  )}
+                <div className="flex items-center gap-2 rounded-lg border border-orange-500/25 bg-orange-500/[0.06] pl-3 pr-1.5 py-1.5 text-xs">
+                  <Sparkles size={12} className="text-orange-300 flex-shrink-0" />
+                  <p className="text-gray-300 truncate">
+                    <span className="text-orange-300 font-semibold">Generada con IA</span>
+                    {archInfo.supuestos.length > 0 && ` · ${archInfo.supuestos.length} supuesto${archInfo.supuestos.length === 1 ? '' : 's'}`}
+                    {' · pulsa «Guardar» para conservarla'}
+                  </p>
+                  <button type="button" onClick={() => setVerInfoArq(true)} className="ml-auto flex-shrink-0 px-2.5 py-1 rounded-md border border-orange-500/40 text-orange-300 font-semibold hover:bg-orange-500/15">Ver detalles</button>
+                  <button type="button" onClick={() => setArchInfo(null)} aria-label="Cerrar aviso" className="p-1 text-gray-500 hover:text-gray-200 flex-shrink-0"><X size={13} /></button>
                 </div>
               )}
+              {/* En un portal: los contenedores con desenfoque romperían la posición fija del panel */}
+              {archInfo && verInfoArq && createPortal(
+                <div className="fixed inset-0 z-[80] flex justify-end bg-black/40" onClick={() => setVerInfoArq(false)}>
+                  <div role="dialog" aria-modal="true" aria-label="Detalles de la generación" onClick={e => e.stopPropagation()}
+                    className="h-full w-full max-w-md overflow-y-auto border-l border-white/10 bg-[#111327] p-5 text-xs text-gray-300 space-y-4">
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="text-sm font-semibold text-orange-300">Cómo se generó</p>
+                      <button type="button" autoFocus onClick={() => setVerInfoArq(false)} aria-label="Cerrar detalles" className="p-1 text-gray-400 hover:text-white"><X size={15} /></button>
+                    </div>
+                    {archInfo.supuestos.length > 0 && (
+                      <div>
+                        <p className="text-gray-500 mb-1">Supuestos (por falta de información):</p>
+                        <ul className="list-disc pl-4 space-y-1.5 leading-relaxed">{archInfo.supuestos.map((t, i) => <li key={i}>{t}</li>)}</ul>
+                      </div>
+                    )}
+                    {archInfo.resumen && <div><p className="text-gray-500 mb-1">Resumen:</p><p className="leading-relaxed">{archInfo.resumen}</p></div>}
+                    {archInfo.fuentes.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-gray-500">Contexto usado:</span>
+                        {archInfo.fuentes.map(f => <span key={f} className="px-2 py-0.5 rounded-full bg-white/[0.06] border border-white/10 text-[11px]">{f}</span>)}
+                      </div>
+                    )}
+                  </div>
+                </div>, document.body)}
               {archView === 'canvas' ? (
                 <ArchitectureCanvas
                   nodes={archNodes}
