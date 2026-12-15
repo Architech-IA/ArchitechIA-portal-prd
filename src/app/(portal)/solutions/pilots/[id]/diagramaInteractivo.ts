@@ -45,13 +45,14 @@ function elegir(id){
 }
 let z=1,px=0,py=0
 const pintar=()=>{m.style.transform='translate('+px+'px,'+py+'px) scale('+z+')'}
-function ajustar(){if(!D.nodos.length)return;const X=D.nodos.map(n=>n.X),Y=D.nodos.map(n=>n.Y),x0=Math.min(...X),y0=Math.min(...Y),an=Math.max(...X)+W-x0,al=Math.max(...Y)+H-y0
+function ajustar(){if(!D.nodos.length||v.clientWidth<80||v.clientHeight<80)return;const X=D.nodos.map(n=>n.X),Y=D.nodos.map(n=>n.Y),x0=Math.min(...X),y0=Math.min(...Y),an=Math.max(...X)+W-x0,al=Math.max(...Y)+H-y0
   z=Math.min(1.2,(v.clientWidth-40)/an,(v.clientHeight-40)/al)||1;px=(v.clientWidth-an*z)/2-x0*z;py=(v.clientHeight-al*z)/2-y0*z;pintar()}
 function acercar(k,cx,cy){const n=Math.min(2.5,Math.max(.25,z*k));px=cx-(cx-px)*n/z;py=cy-(cy-py)*n/z;z=n;pintar()}
 document.getElementById('b').onclick=e=>{const k=e.target.dataset.z;if(k===undefined)return;+k?acercar(+k,v.clientWidth/2,v.clientHeight/2):ajustar()}
 v.onwheel=e=>{e.preventDefault();acercar(e.deltaY<0?1.1:1/1.1,e.clientX,e.clientY)}
 v.onpointerdown=e=>{if(e.target.closest('.n'))return;const ix=e.clientX-px,iy=e.clientY-py,sx=e.clientX,sy=e.clientY;v.setPointerCapture(e.pointerId)
   v.onpointermove=ev=>{px=ev.clientX-ix;py=ev.clientY-iy;pintar()};v.onpointerup=ev=>{v.onpointermove=v.onpointerup=null;if(Math.hypot(ev.clientX-sx,ev.clientY-sy)<4)elegir(null)}}
-addEventListener('resize',ajustar);ajustar()
+// El recuadro puede medir casi nada al cargar: se reajusta cada vez que cambia de tamaño
+new ResizeObserver(ajustar).observe(v);ajustar()
 </script></body></html>`
 }
