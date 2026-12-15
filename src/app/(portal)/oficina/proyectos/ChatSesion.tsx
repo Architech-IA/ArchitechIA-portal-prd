@@ -16,7 +16,7 @@ const POLL_LENTO = 12000
 
 // Algunas actividades tienen partes que se pueden lanzar por separado desde /tasks
 type Lanzable = FaseActividadVista & { parte?: string; instruccion?: string }
-export const PARTES: Record<string, { parte: string; titulo: string; instruccion: string }[]> = {
+const PARTES: Record<string, { parte: string; titulo: string; instruccion: string }[]> = {
   esbozo_arquitectura: [
     { parte: 'diagrama', titulo: 'Diagrama de arquitectura', instruccion: 'Trabajemos SOLO el diagrama de arquitectura (artefacto «arquitectura»), según la spec de la demo y lo que sepas del proyecto. Propón la arquitectura que mejor responda a ello, e indica qué integraciones son reales y cuáles simuladas. Léelo antes con leer_artefacto y deja el resultado como propuesta con proponer_cambio_artefacto. No toques el modelo de datos.' },
     { parte: 'modelo', titulo: 'Modelo de datos', instruccion: 'Trabajemos SOLO el modelo de datos (entidades con sus atributos y relaciones, en el diseño técnico), según la spec de la demo. Léelo antes con leer_artefacto y deja el resultado como propuesta con proponer_cambio_artefacto. No toques el diagrama de arquitectura.' },

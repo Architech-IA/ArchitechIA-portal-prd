@@ -7,7 +7,7 @@ import {
 } from 'lucide-react'
 import { ETIQUETA_TIPO, DESCRIPCION_TIPO, type TipoSesion } from '@/lib/proyectos/tipos'
 import { api, post, hace, ETIQUETA_BLOQUE, type Naturaleza, type FaseActividadVista, type FaseLista, type FasesRes, type ProyectoLista, type DetalleProyecto, type SesionFull, type SesionRes } from './api'
-import ChatSesion, { PARTES } from './ChatSesion'
+import ChatSesion from './ChatSesion'
 import ResumenProyecto from './ResumenProyecto'
 import PanelContexto from './PanelContexto'
 import PanelMemoria from './PanelMemoria'
@@ -244,16 +244,6 @@ export default function ProyectosView({ initialProyectoId, initialArtefacto, abr
     await nuevaGeneral(`Trabajemos esta actividad de la fase: «${a.titulo}».${entrega} Cuando termine, cerraré la sesión para dar la actividad por hecha. Empieza con lo que ya sabes del proyecto y dime qué te falta.`, fase, { clave: a.clave, titulo: a.titulo.slice(0, 80) })
   }
 
-  // «Eliminar y rehacer»: la petición va a la sesión abierta de la actividad o a una nueva
-  async function rehacerParte(fase: string, a: FaseActividadVista, parte: 'diagrama' | 'modelo') {
-    const texto = PARTES[a.clave]?.find(x => x.parte === parte)?.instruccion
-    if (!pid || !texto) return
-    const abierta = det?.sesiones.find(s => s.faseClave === fase && s.actividadClave === a.clave && s.estado === 'ACTIVA')
-    if (!abierta) return nuevaGeneral(texto, fase, { clave: a.clave, titulo: a.titulo.slice(0, 80) })
-    await post(`/api/proyectos/${pid}/sesiones/${abierta.id}/mensajes`, { contenido: texto, actividad: a.clave })
-    await cargarDetalle(pid, abierta.id)
-  }
-
   async function iniciarRol(fase: string, rol: string) {
     setCreandoRol(rol)
     try { await crearSesion('LIBRE', { fase, rol }, true) } finally { setCreandoRol(null) }
@@ -483,7 +473,7 @@ export default function ProyectosView({ initialProyectoId, initialArtefacto, abr
               const f = fasesRes.fases.find(x => x.clave === vista)
               return f ? <div className="flex-1 min-h-0"><VistaFase onAbrirPlantillas={(fase: string) => { setPlantillasIni({ codigo: fasesRes?.plantilla?.codigo ?? (proyecto?.naturaleza === 'INTERNO' ? 'INICIATIVA_INTERNA' : 'PROYECTO_COMPLETO'), fase }); setEditorPlantillas(true) }} key={`${pid}-${f.clave}`} proyectoId={pid} fase={f} data={fasesRes} onCambio={refrescar} onAbrirPanel={p => { setPanel(p); setPanelAbierto(true) }} onAbrirArtefacto={irArtefacto} onAbrirFicha={() => setFichaAbierta(true)} onAbrirLead={() => setLeadAbierto(true)} onInvestigarEmpresa={() => { setFichaAuto(n => n + 1); setFichaAbierta(true) }}
                 sesiones={det?.sesiones ?? []} creandoRol={creandoRol} onIniciarSesion={(fa, ro) => void iniciarRol(fa, ro)} onAbrirSesion={id => { setSid(id); setVista('asistente') }}
-                sidActiva={sid} onElegirSesion={id => setSid(id)} onNuevaGeneral={nuevaGeneral} onIniciarActividad={a => iniciarActividad(f.clave, a)} onRehacerActividad={(a, parte) => rehacerParte(f.clave, a, parte)} creandoGeneral={creandoGeneral}
+                sidActiva={sid} onElegirSesion={id => setSid(id)} onNuevaGeneral={nuevaGeneral} onIniciarActividad={a => iniciarActividad(f.clave, a)} creandoGeneral={creandoGeneral}
                 renderChat={(s, slot) => (det && det.yo ? <ChatSesion key={s.id} cabeceraEn={slot} actividades={s.faseClave ? fasesRes?.fases?.find(x => x.clave === s.faseClave)?.actividades.items : undefined} proyectoId={pid} sesion={s} rolInfo={rolDe(s)} yo={det.yo} onCambio={refrescar}
                   onAbrirSesion={id => { if (id) setSid(id); else void cargarDetalle(pid) }} onSesion={setSesionFull} onAbrirPanel={p => { setPanel(p); setPanelAbierto(true) }} /> : null)} /></div> : null
             })()}

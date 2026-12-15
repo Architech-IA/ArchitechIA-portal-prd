@@ -37,10 +37,9 @@ function Seccion({ titulo, derecha, children, llenar }: { titulo: string; derech
     </section>)
 }
 
-export default function VistaFase({ onIniciarActividad, onRehacerActividad, onNuevaGeneral, creandoGeneral, sidActiva, onElegirSesion, renderChat, onAbrirPlantillas, proyectoId, fase, data, onCambio, onAbrirPanel, onAbrirArtefacto, sesiones, creandoRol, onIniciarSesion, onAbrirSesion, onAbrirFicha, onAbrirLead, onInvestigarEmpresa }: {
+export default function VistaFase({ onIniciarActividad, onNuevaGeneral, creandoGeneral, sidActiva, onElegirSesion, renderChat, onAbrirPlantillas, proyectoId, fase, data, onCambio, onAbrirPanel, onAbrirArtefacto, sesiones, creandoRol, onIniciarSesion, onAbrirSesion, onAbrirFicha, onAbrirLead, onInvestigarEmpresa }: {
   onAbrirFicha?: () => void; onAbrirLead?: () => void; onInvestigarEmpresa?: () => void; onAbrirPlantillas?: (fase: string) => void
   onNuevaGeneral?: (texto: string, fase: string) => Promise<void>; creandoGeneral?: boolean
-  onRehacerActividad?: (a: FaseActividadVista, parte: 'diagrama' | 'modelo') => Promise<void> | void
   onIniciarActividad?: (a: FaseActividadVista) => Promise<void>
   sidActiva?: string | null; onElegirSesion?: (id: string) => void; renderChat?: (s: SesionRes, slot: HTMLElement | null) => React.ReactNode
   sesiones: SesionRes[]; creandoRol: string | null; onIniciarSesion: (fase: string, rol: string) => void; onAbrirSesion: (id: string) => void
@@ -227,7 +226,7 @@ export default function VistaFase({ onIniciarActividad, onRehacerActividad, onNu
               <div className="h-1 rounded-full bg-white/[0.08] mb-2" role="progressbar" aria-valuemin={0} aria-valuemax={(fase.requeridos ?? []).length} aria-valuenow={(fase.requeridos ?? []).filter(r => r.ok).length}>
                 <div className="h-1 rounded-full bg-emerald-400 transition-all" style={{ width: `${(fase.requeridos ?? []).length ? ((fase.requeridos ?? []).filter(r => r.ok).length / (fase.requeridos ?? []).length) * 100 : 0}%` }} />
               </div>
-              <ActividadesDeFase editable={puede} onAbrirArtefacto={onAbrirArtefacto} onAbrirFicha={onAbrirFicha} onAbrirLead={onAbrirLead} fase={fase} proyectoId={proyectoId} sesiones={sesiones} onInvestigar={onInvestigarEmpresa} onRehacer={onRehacerActividad} onIniciar={onIniciarActividad ? a => onIniciarActividad(a) : undefined} onAbrirSesion={id => onElegirSesion?.(id)} onCambio={onCambio} />
+              <ActividadesDeFase editable={puede} onAbrirArtefacto={onAbrirArtefacto} onAbrirFicha={onAbrirFicha} onAbrirLead={onAbrirLead} fase={fase} proyectoId={proyectoId} sesiones={sesiones} onInvestigar={onInvestigarEmpresa} onIniciar={onIniciarActividad ? a => onIniciarActividad(a) : undefined} onAbrirSesion={id => onElegirSesion?.(id)} onCambio={onCambio} />
             </div>
             <div>
               <p className="text-[10px] uppercase tracking-wide text-[#7f8a9c] mb-1.5">Sesiones con la IA</p>
