@@ -13,11 +13,17 @@ import { TIPOS, CANALES } from '@/lib/documentos/tipos'
 
 // Documento de un entregable que se escribe y se edita en el portal (Markdown). El archivo Word, PDF, HTML o MD sale de este texto cuando alguien lo descarga.
 
-interface Doc { estructura?: string | null; existe: boolean; titulo: string; contenido: string; version: number; propuesta: string | null; propuestaPor: string | null; propuestaEn: string | null; actualizadoPor: string | null; updatedAt: string | null; plantilla?: boolean; tipoPlantilla?: string }
-interface Ver { version: number; porNombre: string | null; nota: string | null; chars: number; createdAt: string }
+export interface Doc { estructura?: string | null; existe: boolean; titulo: string; contenido: string; version: number; propuesta: string | null; propuestaPor: string | null; propuestaEn: string | null; actualizadoPor: string | null; updatedAt: string | null; plantilla?: boolean; tipoPlantilla?: string }
+export interface Ver { version: number; porNombre: string | null; nota: string | null; chars: number; createdAt: string }
 
-export default function DocumentoEditor({ proyectoId, fase, clave, titulo, editable, sesionId, onCerrar, onCambio, pagina }: {
-  pagina?: boolean; proyectoId: string; fase: string; clave: string; titulo: string; editable: boolean; sesionId?: string; onCerrar: () => void; onCambio: () => void
+/** Otra fuente de datos para el mismo editor (p. ej. el Diseño técnico, que se guarda como datos estructurados de la Solución). */
+export interface AdaptadorDoc {
+  cargar(): Promise<Doc>; guardar(contenido: string, version: number, nota?: string): Promise<Doc>; versiones(): Promise<Ver[]>
+  version(n: number): Promise<string>; restaurar(n: number): Promise<Doc>; exportar(formato: string): string
+}
+
+export default function DocumentoEditor({ proyectoId, fase, clave, titulo, editable, sesionId, onCerrar, onCambio, pagina, adaptador, integrado }: {
+  adaptador?: AdaptadorDoc; integrado?: boolean; pagina?: boolean; proyectoId: string; fase: string; clave: string; titulo: string; editable: boolean; sesionId?: string; onCerrar: () => void; onCambio: () => void
 }) {
   const base = `/api/proyectos/${proyectoId}/documentos/${fase}/${clave}`
   const [doc, setDoc] = useState<Doc | null>(null)
@@ -46,15 +52,15 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
   }
 
   const cargar = useCallback(async () => {
-    try { const d0 = await api<Doc>(base); const d = !d0.contenido.trim() && d0.estructura && !d0.propuesta ? { ...d0, contenido: d0.estructura } : d0; setDoc(d); setTexto(d.contenido); setVerProp(!!d.propuesta); setError('') } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo abrir el documento') }
-  }, [base])
+    try { const d0 = adaptador ? await adaptador.cargar() : await api<Doc>(base); const d = !d0.contenido.trim() && d0.estructura && !d0.propuesta ? { ...d0, contenido: d0.estructura } : d0; setDoc(d); setTexto(d.contenido); setVerProp(!!d.propuesta); setError('') } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo abrir el documento') }
+  }, [base, adaptador])
   useEffect(() => { void cargar() }, [cargar])
 
   async function guardar(nota?: string) {
     if (!doc || !editable || guardando) return
     setGuardando(true); setError(''); setAviso('')
     try {
-      const d = await put<Doc>(base, { contenido: texto, version: doc.version, nota })
+      const d = adaptador ? await adaptador.guardar(texto, doc.version, nota) : await put<Doc>(base, { contenido: texto, version: doc.version, nota })
       setDoc(d); setTexto(d.contenido); setVersiones(null); setAviso(`Guardado · versión ${d.version}`); onCambio()
     } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo guardar') } finally { setGuardando(false) }
   }
@@ -80,7 +86,7 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
   useEffect(() => { setEscritorioApp(!!(window as unknown as { architechiaDesktop?: unknown }).architechiaDesktop) }, [])
   const [pedirIa, setPedirIa] = useState(0) // orden de abrir el Agente Documentador (la atiende PanelRico)
   useEffect(() => {
-    if (!pagina) return
+    if (!pagina || integrado) return
     setBack(() => cerrarRef.current())
     return () => setBack(null)
   }, [pagina, setBack])
@@ -107,17 +113,17 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
 
   async function abrirVersiones() {
     setPanelVer(o => !o)
-    if (!versiones) { try { setVersiones(await api<Ver[]>(`${base}/versiones`)) } catch { setVersiones([]) } }
+    if (!versiones) { try { setVersiones(adaptador ? await adaptador.versiones() : await api<Ver[]>(`${base}/versiones`)) } catch { setVersiones([]) } }
   }
 
   async function verVersion(n: number) {
-    try { const v = await api<{ contenido: string }>(`${base}/versiones/${n}`); if (sucio && !window.confirm('Hay cambios sin guardar; se reemplazan por esa versión en el editor (no se guarda hasta que pulses Guardar). ¿Continuar?')) return; setTexto(v.contenido); setAviso(`Estás viendo la versión ${n}. Pulsa Guardar para dejarla como la versión actual.`) }
+    try { const v = adaptador ? { contenido: await adaptador.version(n) } : await api<{ contenido: string }>(`${base}/versiones/${n}`); if (sucio && !window.confirm('Hay cambios sin guardar; se reemplazan por esa versión en el editor (no se guarda hasta que pulses Guardar). ¿Continuar?')) return; setTexto(v.contenido); setAviso(`Estás viendo la versión ${n}. Pulsa Guardar para dejarla como la versión actual.`) }
     catch (e) { setError(e instanceof Error ? e.message : 'No se pudo abrir esa versión') }
   }
 
   async function restaurar(n: number) {
     if (!window.confirm(`Se restaura la versión ${n} como versión nueva. Nada se pierde: la actual queda en el historial. ¿Continuar?`)) return
-    try { const d = await post<Doc>(`${base}/restaurar`, { version: n }); setDoc(d); setTexto(d.contenido); setVersiones(null); setPanelVer(false); setAviso(`Versión ${n} restaurada · versión ${d.version}`); onCambio() }
+    try { const d = adaptador ? await adaptador.restaurar(n) : await post<Doc>(`${base}/restaurar`, { version: n }); setDoc(d); setTexto(d.contenido); setVersiones(null); setPanelVer(false); setAviso(`Versión ${n} restaurada · versión ${d.version}`); onCambio() }
     catch (e) { setError(e instanceof Error ? e.message : 'No se pudo restaurar') }
   }
 
@@ -125,7 +131,7 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
     setMenuDesc(false)
     if (!doc?.existe || !doc.contenido.trim()) { setError('Guarda el documento con algo de texto antes de descargarlo.'); return }
     if (sucio) { setError('Tienes cambios sin guardar: la descarga usa la última versión guardada. Guarda primero.'); return }
-    window.location.href = `${base}/exportar?formato=${formato}`
+    window.location.href = adaptador ? adaptador.exportar(formato) : `${base}/exportar?formato=${formato}`
   }
 
   const mostrado = useMemo(() => (verProp && doc?.propuesta ? doc.propuesta : texto), [verProp, doc?.propuesta, texto])
@@ -137,7 +143,7 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
     <div className={pagina ? 'flex-1 min-h-0 flex flex-col' : 'fixed inset-0 z-50 flex items-center justify-center p-4'} style={pagina ? undefined : { background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(20px)' }}>
       <div className={pagina ? 'w-full flex-1 min-h-0 flex flex-col overflow-hidden' : 'w-full max-w-6xl h-full max-h-[92vh] flex flex-col overflow-hidden'} style={pagina ? { background: 'rgba(15,23,42,0.85)' } : { background: 'rgba(15,23,42,0.85)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 24, boxShadow: '0 8px 64px rgba(0,0,0,0.6)' }}>
         <div className="flex flex-wrap items-center gap-2 px-5 py-3 flex-shrink-0" style={{ background: 'linear-gradient(135deg,rgba(249,115,22,0.12),rgba(234,88,12,0.06),rgba(255,255,255,0.03))', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
-          {pagina && escritorioApp && <button onClick={() => cerrar()} title="Volver al proyecto" aria-label="Volver al proyecto" className="flex items-center justify-center w-7 h-7 rounded-lg flex-shrink-0 text-[#9ca3af] hover:text-white transition-colors" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}><ArrowLeft size={14} /></button>}
+          {pagina && !integrado && escritorioApp && <button onClick={() => cerrar()} title="Volver al proyecto" aria-label="Volver al proyecto" className="flex items-center justify-center w-7 h-7 rounded-lg flex-shrink-0 text-[#9ca3af] hover:text-white transition-colors" style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)' }}><ArrowLeft size={14} /></button>}
           <h2 className="text-[15px] font-bold text-gray-100 truncate min-w-0">{titulo}</h2>
           {verConfig && doc && <ConfigPlantilla plantilla={doc.plantilla !== false} tipo={doc.tipoPlantilla ?? 'documento'} onCerrar={() => setVerConfig(false)} guardar={async (p, t) => { if (!doc.existe) throw new Error('Guarda el documento una vez antes de configurar su plantilla'); const d = await put<Doc>(`${base}/config`, { plantilla: p, tipo: t }); setDoc(prev => prev ? { ...prev, plantilla: d.plantilla, tipoPlantilla: d.tipoPlantilla } : prev) }} />}
           {sucio && <span className="text-[10px] text-amber-300 flex-shrink-0">Cambios sin guardar</span>}
@@ -147,7 +153,7 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
           <span className="flex-1" />
           {editable && !(verProp && !!doc?.propuesta) && <button onClick={() => void guardar()} disabled={!sucio || guardando} aria-label="Guardar cambios" title={guardando ? 'Guardando…' : 'Guardar cambios'} className={`${btnIc} text-white`} style={{ background: '#FF7A2F' }}>{guardando ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}</button>}
           {editable && doc?.existe && doc.tipoPlantilla === 'propuesta' && doc.contenido.trim() && <button onClick={() => { if (sucio) { setError('Guarda los cambios antes de marcarla como enviada: se registra la última versión guardada.'); return } setEnvio(true) }} title="Congela una copia en Documentos como enviada al cliente" className={`${btn} text-white`} style={{ background: 'rgba(16,185,129,0.65)' }}><Send size={11} /> Marcar como enviada</button>}
-          {doc && <button onClick={() => setVerConfig(true)} aria-label="Configuración del documento" title={`Plantilla: ${doc.plantilla === false ? 'sin plantilla' : TIPOS_PLANTILLA.find(t => t.v === (doc.tipoPlantilla ?? 'documento'))?.t ?? 'Documento'}`} className={`${btnIc} text-gray-300 hover:text-white`} style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)' }}><Settings size={13} /></button>}
+          {doc && !adaptador && <button onClick={() => setVerConfig(true)} aria-label="Configuración del documento" title={`Plantilla: ${doc.plantilla === false ? 'sin plantilla' : TIPOS_PLANTILLA.find(t => t.v === (doc.tipoPlantilla ?? 'documento'))?.t ?? 'Documento'}`} className={`${btnIc} text-gray-300 hover:text-white`} style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)' }}><Settings size={13} /></button>}
           <button onClick={async () => { if (sucio && !window.confirm('Hay cambios sin guardar. ¿Recargar el documento desde el servidor y descartarlos?')) return; setRefrescando(true); setVersiones(null); await cargar(); setRefrescando(false) }} disabled={refrescando} aria-label="Recargar el documento" title="Recargar el documento desde el servidor" className={`${btnIc} text-gray-200 disabled:opacity-50`} style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.15)' }}><RefreshCw size={13} className={refrescando ? 'animate-spin' : ''} /></button>
           <button onClick={() => void abrirVersiones()} aria-label="Historial de versiones" title="Versiones" className={`${btnIc} text-gray-200`} style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.15)' }}><History size={13} /></button>
           <div className="relative">

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef, useEffect, use } from 'react'
+import { useState, useRef, useEffect, useMemo, use } from 'react'
 import { createPortal } from 'react-dom'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useDestinoBacklog } from '@/lib/BacklogLink'
@@ -19,6 +19,8 @@ import { extractStepsFromPlan } from '@/lib/planUtils'
 import { useSetPageTitle } from '@/lib/pageTitleContext'
 import { useSession } from 'next-auth/react'
 import { apiJson } from './hubApi'
+import DocumentoEditor from '../../../oficina/proyectos/DocumentoEditor'
+import { adaptadorDiseno } from '../../../oficina/proyectos/disenoDoc'
 import { sanitizarHtml } from './sanitizar'
 import { RichTextField, RichToolbar, execCmd } from './EditorRico'
 import Cumplimiento from './Cumplimiento'
@@ -1025,6 +1027,9 @@ export default function HubSolucion({ params: paramsProp, idDirecto, embebido = 
     } finally { setArchGenerando(false) }
   }
 
+  const aplicarRef = useRef<(s: Record<string, any>) => void>(() => {}) // eslint-disable-line @typescript-eslint/no-explicit-any
+  aplicarRef.current = aplicarSolucion
+  const adaptadorDis = useMemo(() => adaptadorDiseno(id, sol => aplicarRef.current(sol)), [id])
   const [disGenerando, setDisGenerando] = useState(false)
   const [menuDescDis, setMenuDescDis] = useState(false)
   const [avisoDescDis, setAvisoDescDis] = useState('')
@@ -1032,14 +1037,16 @@ export default function HubSolucion({ params: paramsProp, idDirecto, embebido = 
   const [disInfo, setDisInfo] = useState<{ supuestos: string[]; fuentes: string[] } | null>(null)
 
   async function generarDisenoIA() {
-    if (disenoTieneContenido(diseno) && !window.confirm('La IA va a reemplazar el contenido del Diseño técnico por una versión completa. ¿Continuar?')) return
+    if (disenoTieneContenido(diseno) && !window.confirm('La IA va a reemplazar el contenido del Diseño técnico por una versión completa. La versión actual queda en el historial. ¿Continuar?')) return
     setDisGenerando(true); setDisError(null)
     try {
       if (hayCambios && !(await handleSave({ silencioso: true }))) { setDisError('No se pudo guardar antes de generar: revisa el aviso de guardado.'); return }
       const res = await fetch(`/api/soluciones/${id}/diseno-generate`, { method: 'POST' })
       const d = await res.json().catch(() => ({}))
       if (!res.ok) throw new Error(d.error || 'No se pudo generar el diseño técnico')
-      setDiseno(prev => ({ ...migrarDiseno(d.diseno ?? {}), estadoDocumento: prev.estadoDocumento }))
+      const nuevo = { ...migrarDiseno(d.diseno ?? {}), estadoDocumento: diseno.estadoDocumento }
+      const sol = await apiJson<Record<string, any>>(`/api/soluciones/${id}`, { method: 'PUT', body: JSON.stringify({ disenoTecnico: JSON.stringify(nuevo), base: { disenoTecnico: baseRaw.current['disenoTecnico'] ?? null } }) }) // eslint-disable-line @typescript-eslint/no-explicit-any
+      aplicarSolucion(sol); setRefrescoValor(n => n + 1)
       setDisInfo({ supuestos: Array.isArray(d.diseno?.supuestos) ? d.diseno.supuestos.map(String) : [], fuentes: d.fuentes || [] })
     } catch (e) {
       setDisError(e instanceof Error ? e.message : 'No se pudo generar el diseño técnico')
@@ -2095,7 +2102,7 @@ export default function HubSolucion({ params: paramsProp, idDirecto, embebido = 
       </div>}
 
       <div className="p-4 space-y-4">
-        <CabeceraArtefacto
+        {!(embebido && activeTab === 'diseno') && <CabeceraArtefacto
           solucionId={id}
           clave={CLAVE_DE_TAB[activeTab] ?? null}
           titulo={TITULO_DE_TAB[activeTab]}
@@ -2113,7 +2120,7 @@ export default function HubSolucion({ params: paramsProp, idDirecto, embebido = 
               <PenLine size={11} /> Editar información de la solución
             </button>
           ) : null}
-        />
+        />}
         {/* Mismo tratamiento "premium" de liquid glass que TabbedNotes.tsx
             (Hub de Lead) — antes esta pagina usaba la clase .card estandar
             del portal (blur 20px, sin gradiente ni brillo especular). */}
@@ -2765,187 +2772,14 @@ export default function HubSolucion({ params: paramsProp, idDirecto, embebido = 
               construye). Misma "hoja" clara, mismos componentes de módulo
               (RichTextField/AutoTextarea) y mismo panel de IA por sección;
               solo cambia el contenido de las secciones. */}
-          {activeTab === 'diseno' && (() => {
-            const ESTADO_DOC_COLOR: Record<EstadoDocumentoPrd, string> = {
-              BORRADOR: 'text-gray-400 border-gray-700 bg-gray-900',
-              EN_REVISION: 'text-yellow-400 border-yellow-700/50 bg-yellow-900/10',
-              APROBADO: 'text-green-400 border-green-700/50 bg-green-900/10',
-            }
-            const narrativeCls = "w-full bg-transparent border-0 border-b border-transparent hover:border-gray-200 focus:border-gray-300 text-gray-800 text-[14px] leading-relaxed resize-none focus:outline-none placeholder-gray-400 py-0.5 transition-colors"
-            const tableInputCls = "w-full bg-transparent border-0 text-gray-800 text-[13px] focus:outline-none placeholder-gray-400 px-2 py-1.5"
-
-            function TituloDT({ n, k, children }: { n: number; k: string; children: React.ReactNode }) {
-              return (
-                <div className="flex items-center gap-2 mt-8 first:mt-0 mb-2 pb-1.5 border-b border-gray-200 group/titulo">
-                  <h2 className="text-[17px] font-bold text-gray-900 flex-1 min-w-0">{n}. {children}</h2>
-                  <button type="button"
-                    onClick={() => setAiPanel({ n, key: k, titulo: typeof children === 'string' ? children : `Sección ${n}` })}
-                    title="Asistente de IA para esta sección"
-                    className="flex-shrink-0 w-6 h-6 rounded-full flex items-center justify-center text-cyan-600/60 border border-cyan-200 hover:text-white hover:bg-cyan-600 hover:border-cyan-600 transition-colors print:hidden opacity-0 group-hover/titulo:opacity-100 focus:opacity-100">
-                    <Sparkles size={12} />
-                  </button>
-                </div>
-              )
-            }
-
-            return (
-              <div className="space-y-4">
-                {!embebido && prd.estadoDocumento !== 'APROBADO' && (
-                  <div className="text-xs text-yellow-300/90 bg-yellow-900/10 border border-yellow-700/40 rounded-lg px-3 py-2 print:hidden">
-                    El PRD todavía no está en estado <b>Aprobado</b>. Conviene cerrarlo antes de fijar el diseño técnico — no se diseña la solución antes de saber qué hay que construir. (Aviso, no bloquea la edición.)
-                  </div>
-                )}
-
-                <div className="flex items-center justify-between gap-2 flex-wrap print:hidden">
-                  <div className="flex items-center gap-3 flex-wrap">
-                    <div className="flex items-center gap-2">
-                      <label className="text-xs text-gray-500">Estado del documento:</label>
-                      <select value={diseno.estadoDocumento} onChange={e => updateDisenoField('estadoDocumento', e.target.value as EstadoDocumentoPrd)}
-                        className={`text-xs font-semibold px-2 py-1 rounded-lg border focus:outline-none cursor-pointer ${ESTADO_DOC_COLOR[diseno.estadoDocumento]}`}>
-                        <option value="BORRADOR">Borrador</option>
-                        <option value="EN_REVISION">En revisión</option>
-                        <option value="APROBADO" disabled={!esAdmin}>Aprobado{!esAdmin ? ' (solo administradores)' : ''}</option>
-                      </select>
-                      {docMeta.diseno?.aprobacion && <span className="text-[11px] text-green-400/80">Aprobado por {docMeta.diseno.aprobacion.porNombre} · {docMeta.diseno.aprobacion.en ? new Date(docMeta.diseno.aprobacion.en).toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }) : ''}</span>}
-                      {docMeta.diseno?.reabierto && !docMeta.diseno?.aprobacion && <span className="text-[11px] text-yellow-400/80" title={docMeta.diseno.reabierto.motivo}>Volvió a revisión por una edición ({docMeta.diseno.reabierto.porNombre})</span>}
-                    </div>
-                    <span className={`text-[11px] flex items-center gap-1 ${disenoDirty ? 'text-orange-400' : 'text-gray-600'}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${disenoDirty ? 'bg-orange-400' : 'bg-gray-600'}`} />
-                      {disenoDirty ? 'Cambios sin guardar' : 'Guardado'}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <button type="button" onClick={() => { void generarDisenoIA() }} disabled={disGenerando || saving || diseno.estadoDocumento === 'APROBADO'}
-                      title="Llena todo el documento con IA a partir del contexto del proyecto"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-orange-500/40 bg-orange-500/10 hover:bg-orange-500/20 text-orange-300 text-xs font-semibold transition-colors disabled:opacity-50">
-                      {disGenerando ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
-                      {disGenerando ? 'Generando…' : 'Generar con IA'}
-                    </button>
-                    <RichToolbar />
-                    <div className="relative">
-                      <button type="button" onClick={() => setMenuDescDis(o => !o)} aria-haspopup="menu" aria-expanded={menuDescDis} title="Descargar como"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xs font-medium transition-colors">
-                        <Download size={12} /> Descargar
-                      </button>
-                      {menuDescDis && (
-                        <div className="absolute right-0 top-full mt-1.5 z-30 w-44 rounded-xl overflow-hidden bg-slate-900 border border-white/15 shadow-xl">
-                          {([['docx', 'Word (.docx)'], ['pdf', 'PDF (.pdf)'], ['html', 'HTML (.html)'], ['md', 'Markdown (.md)']] as const).map(([f, t]) => (
-                            <button key={f} type="button" onClick={() => {
-                              setMenuDescDis(false)
-                              if (disenoDirty) { setAvisoDescDis('Tienes cambios sin guardar: la descarga usa la última versión guardada. Guarda primero.'); return }
-                              setAvisoDescDis(''); window.location.href = `/api/proyectos/${id}/diseno-tecnico/exportar?formato=${f}`
-                            }} className="w-full text-left px-3 py-2 text-[12px] text-gray-100 hover:bg-white/5 border-b border-white/5 last:border-b-0">{t}</button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    <button type="button" onClick={() => window.print()}
-                      title="Imprimir / Exportar a PDF"
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 border border-gray-700 text-gray-300 text-xs font-medium transition-colors">
-                      <Printer size={12} /> Imprimir / PDF
-                    </button>
-                    <button type="button" onClick={() => void handleSave()} disabled={saving || deleting}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 disabled:bg-cyan-800 text-white text-xs font-semibold transition-colors">
-                      {saving ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
-                      {saving ? 'Guardando...' : 'Guardar cambios'}
-                    </button>
-                  </div>
-                </div>
-
-                {(disError || avisoDescDis) && <p className="text-xs text-red-400 print:hidden">{disError || avisoDescDis}</p>}
-                {disInfo && (
-                  <details className="rounded-lg border border-orange-500/25 bg-orange-500/[0.06] px-3 py-1.5 text-xs text-gray-300 print:hidden">
-                    <summary className="cursor-pointer text-orange-300 font-semibold">Generado con IA · {disInfo.supuestos.length} supuestos · pulsa «Guardar» para conservarlo</summary>
-                    <ul className="list-disc pl-4 mt-2 space-y-1">{disInfo.supuestos.map((x, k) => <li key={k}>{x}</li>)}</ul>
-                    <p className="mt-2 text-gray-400">Contexto usado: {disInfo.fuentes.join(', ')}</p>
-                  </details>
-                )}
-
-                <div className="dt-doc bg-white rounded-sm shadow-2xl mx-auto max-w-[840px] print:shadow-none print:rounded-none print:mx-0 print:max-w-none"
-                  style={{ fontFamily: "'Poppins', var(--font-archivo), sans-serif", color: '#1a1a1a' }}>
-                  <style>{`.dt-doc h1,.dt-doc h2{color:#111827 !important}.dt-doc p:not(.text-gray-400):not(.text-gray-500),.dt-doc [contenteditable],.dt-doc [contenteditable] *{color:#1a1a1a !important}`}</style>
-                  <div className="px-10 sm:px-16 py-12">
-                    <h1 className="text-2xl font-bold text-gray-900 mb-1">{form.nombre || 'Sin nombre'} — Diseño Técnico</h1>
-                    <p className="text-gray-400 text-xs mb-8">Cómo se construye lo que define el PRD</p>
-
-                    <div className="mb-6">
-                      <TituloDT n={1} k="dt_arquitectura">Arquitectura general</TituloDT>
-                      <RichTextField value={diseno.arquitectura} onChange={v => updateDisenoField('arquitectura', v)}
-                        placeholder="Describí los componentes principales, cómo se comunican y por qué se estructuran así."
-                        className={narrativeCls} />
-                      <p className="text-[11px] text-gray-400 mt-2 print:hidden">
-                        {archNodes.length > 0
-                          ? `El diagrama tiene ${archNodes.length} componente(s) en el tab Arquitectura.`
-                          : 'Todavía no hay diagrama en el tab Arquitectura.'}{' '}
-                        <button type="button" onClick={() => setActiveTab('arquitectura')} className="text-cyan-600 hover:underline">Ir al diagrama</button>
-                      </p>
-                    </div>
-
-                    {(Object.keys(DT_TABLAS) as DTListKey[]).map(key => {
-                      const cfg = DT_TABLAS[key]
-                      const lista = diseno[key] as unknown as Record<string, string>[]
-                      return (
-                        <div key={key} className="mb-6">
-                          <TituloDT n={cfg.n} k={cfg.aiKey}>{cfg.titulo}</TituloDT>
-                          {lista.length === 0 && <p className="text-gray-400 text-xs italic py-1">{cfg.vacio}</p>}
-                          {lista.length > 0 && (
-                            <div className="overflow-x-auto">
-                              <table className="w-full border-collapse mb-1">
-                                <thead>
-                                  <tr className="text-left text-[11px] uppercase tracking-wide text-gray-400">
-                                    {cfg.cols.map(c => (
-                                      <th key={c.campo} className={`font-semibold pb-1 pr-2 ${c.ancho ?? ''}`}>{c.label}</th>
-                                    ))}
-                                    <th className="w-6"></th>
-                                  </tr>
-                                </thead>
-                                <tbody>
-                                  {lista.map(it => (
-                                    <tr key={it.id} className="border-t border-gray-100 group">
-                                      {cfg.cols.map(c => (
-                                        <td key={c.campo} className="align-top">
-                                          <AutoTextarea value={it[c.campo] ?? ''} onChange={v => updateDTItem(key, it.id, c.campo, v)}
-                                            placeholder={c.ph} className={tableInputCls} />
-                                        </td>
-                                      ))}
-                                      <td className="align-top">
-                                        <button type="button" onClick={() => removeDTItem(key, it.id)}
-                                          className="w-6 h-6 rounded text-gray-300 hover:text-red-500 hover:bg-red-50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                                          <Trash2 size={12} />
-                                        </button>
-                                      </td>
-                                    </tr>
-                                  ))}
-                                </tbody>
-                              </table>
-                            </div>
-                          )}
-                          <button type="button" onClick={() => addDTItem(key)}
-                            className="mt-1.5 flex items-center gap-1 text-xs text-gray-400 hover:text-cyan-600 transition-colors print:hidden">
-                            <Plus size={12} /> {cfg.addLabel}
-                          </button>
-                        </div>
-                      )
-                    })}
-
-                    <div className="mb-6">
-                      <TituloDT n={6} k="dt_seguridad">Consideraciones de seguridad</TituloDT>
-                      <RichTextField value={diseno.seguridad} onChange={v => updateDisenoField('seguridad', v)}
-                        placeholder="Autenticación, autorización, manejo de datos sensibles, cifrado, cumplimiento."
-                        className={narrativeCls} />
-                    </div>
-
-                    <div className="mb-6">
-                      <TituloDT n={7} k="dt_escalabilidad">Escalabilidad y rendimiento</TituloDT>
-                      <RichTextField value={diseno.escalabilidad} onChange={v => updateDisenoField('escalabilidad', v)}
-                        placeholder="Carga esperada, cuellos de botella previstos, cómo crece el sistema, monitoreo."
-                        className={narrativeCls} />
-                    </div>
-                  </div>
-                </div>
+          {activeTab === 'diseno' && (
+            <div className="space-y-3">
+              <div className="flex flex-col rounded-2xl overflow-hidden" style={{ height: 'calc(100vh - 260px)', minHeight: 520, background: 'rgba(15,23,42,0.85)', border: '1px solid rgba(255,255,255,0.08)' }}>
+                <DocumentoEditor key={`dt-${refrescoValor}`} integrado pagina adaptador={adaptadorDis} proyectoId={id} fase="diseno" clave="diseno_tecnico" titulo="Diseño técnico" editable
+                  onCerrar={() => {}} onCambio={() => { void recargarEspacio() }} />
               </div>
-            )
-          })()}
+            </div>
+          )}
 
           {/* Tab: Plan de Ejecución — como nos organizamos para ejecutar
               (QA, ambientes y release, RACI, gestion de cambios,
