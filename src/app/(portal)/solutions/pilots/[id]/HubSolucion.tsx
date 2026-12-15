@@ -2788,7 +2788,7 @@ export default function HubSolucion({ params: paramsProp, idDirecto, embebido = 
 
             return (
               <div className="space-y-4">
-                {prd.estadoDocumento !== 'APROBADO' && (
+                {!embebido && prd.estadoDocumento !== 'APROBADO' && (
                   <div className="text-xs text-yellow-300/90 bg-yellow-900/10 border border-yellow-700/40 rounded-lg px-3 py-2 print:hidden">
                     El PRD todavía no está en estado <b>Aprobado</b>. Conviene cerrarlo antes de fijar el diseño técnico — no se diseña la solución antes de saber qué hay que construir. (Aviso, no bloquea la edición.)
                   </div>
