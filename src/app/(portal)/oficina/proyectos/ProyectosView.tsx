@@ -23,6 +23,7 @@ import PanelFuentes from './PanelFuentes'
 import PanelOperacion from './PanelOperacion'
 import PanelBiblioteca from './PanelBiblioteca'
 import DocumentoEditor from './DocumentoEditor'
+import { adaptadorDiseno } from './disenoDoc'
 import GaleriaProyectos from './GaleriaProyectos'
 import PlantillasFases from './PlantillasFases'
 import FichaCliente from './FichaCliente'
@@ -108,6 +109,7 @@ export default function ProyectosView({ initialProyectoId, initialArtefacto, abr
   const [metaArt, setMetaArt] = useState<Record<string, ArtefactoMeta>>({})
   const [hubSucio, setHubSucio] = useState(false)
   const artInicial = useRef<string | null>(initialArtefacto ?? null)
+  const fasesRef = useRef<string | null>(null)
   const [docAbierto, setDocAbierto] = useState<{ fase: string; clave: string; titulo: string } | null>(null)
   useEffect(() => {
     const h = (e: Event) => { const d = (e as CustomEvent).detail as { proyectoId: string; fase: string; clave: string; titulo: string }; if (d && d.proyectoId === pidRef.current) { setDocAbierto({ fase: d.fase, clave: d.clave, titulo: d.titulo }); setVista('doc:' + d.fase + ':' + d.clave) } }
@@ -116,12 +118,13 @@ export default function ProyectosView({ initialProyectoId, initialArtefacto, abr
   // Tarjetas de artefactos en el chat: la clave del servidor no siempre es la de la pestaña
   useEffect(() => {
     const tabs: Record<string, TabKey> = { prd: 'prd', disenoTecnico: 'diseno', planEjecucion: 'plan-ejec', arquitectura: 'arquitectura', cronograma: 'cronograma', diagramas: 'diagramas', planTrabajo: 'plan' }
-    const h = (e: Event) => { const d = (e as CustomEvent).detail as { proyectoId: string; clave: string }; const t = d && d.proyectoId === pidRef.current ? tabs[d.clave] : undefined; if (t) { setTabArt(t); setHubAbierto(true); setVista('art:' + t); setPanel('artefactos'); setPanelAbierto(false) } }
+    const h = (e: Event) => { const d = (e as CustomEvent).detail as { proyectoId: string; clave: string }; const t = d && d.proyectoId === pidRef.current ? tabs[d.clave] : undefined; if (t === 'diseno') { abrirDisenoDoc(); return } if (t) { setTabArt(t); setHubAbierto(true); setVista('art:' + t); setPanel('artefactos'); setPanelAbierto(false) } }
     window.addEventListener('abrir-artefacto', h); return () => window.removeEventListener('abrir-artefacto', h)
   }, [])
   const tabVista = vista.startsWith('art:') ? (vista.slice(4) as TabKey) : null
   const nPropuestas = Object.values(metaArt).reduce((n, m) => n + (m.propuestas || 0), 0)
-  const irArtefacto = useCallback((t: TabKey) => { setTabArt(t); setHubAbierto(true); setVista('art:' + t); setPanel('artefactos'); setPanelAbierto(false) }, []) // se abre con el panel derecho oculto: el artefacto usa todo el ancho
+  const abrirDisenoDoc = useCallback(() => { const f = fasesRef.current ?? 'demo'; setDocAbierto({ fase: f, clave: 'diseno_tecnico', titulo: 'Diseño técnico' }); setVista('doc:' + f + ':diseno_tecnico'); setPanelAbierto(false) }, [])
+  const irArtefacto = useCallback((t: TabKey) => { if (t === 'diseno') { abrirDisenoDoc(); return } setTabArt(t); setHubAbierto(true); setVista('art:' + t); setPanel('artefactos'); setPanelAbierto(false) }, [abrirDisenoDoc]) // se abre con el panel derecho oculto: el artefacto usa todo el ancho
   const [faseNueva, setFaseNueva] = useState<string | null>(null)
   const [rolSel, setRolSel] = useState<string | null>(null) // null = el primero de la fase; '' = libre
   const [creandoRol, setCreandoRol] = useState<string | null>(null)
@@ -157,7 +160,7 @@ export default function ProyectosView({ initialProyectoId, initialArtefacto, abr
       const r = await api<FasesRes>(`/api/proyectos/${id}/fases`)
       if (pidRef.current !== id) return
       setFasesRes(r)
-      if (primera && artInicial.current && artInicial.current in TITULO_DE_TAB) { const t = artInicial.current as TabKey; artInicial.current = null; setTabArt(t); setHubAbierto(true); setVista('art:' + t) }
+      if (primera && artInicial.current && artInicial.current in TITULO_DE_TAB) { const t = artInicial.current as TabKey; artInicial.current = null; if (t === 'diseno') { const f = r.faseActual ?? 'demo'; setDocAbierto({ fase: f, clave: 'diseno_tecnico', titulo: 'Diseño técnico' }); setVista('doc:' + f + ':diseno_tecnico'); return } setTabArt(t); setHubAbierto(true); setVista('art:' + t) }
       else if (primera) {
         const pedida = faseUrl.current; faseUrl.current = null
         setVista(pedida && (pedida === 'asistente' || (r.fases ?? []).some(x => x.clave === pedida)) ? pedida : r.iniciado && r.estado === 'EN_CURSO' && r.faseActual ? r.faseActual : 'asistente')
@@ -293,6 +296,8 @@ export default function ProyectosView({ initialProyectoId, initialArtefacto, abr
   ]
 
   // Editando un documento, el proyecto y su fase pasan a la barra superior y la cabecera del proyecto se oculta.
+  fasesRef.current = fasesRes?.faseActual ?? null
+  const adaptadorDis = useMemo(() => (pid ? adaptadorDiseno(pid) : undefined), [pid])
   const enDoc = !!docAbierto && vista.startsWith('doc:')
   const faseDoc = enDoc ? fasesRes?.fases?.find(f => f.clave === docAbierto?.fase) : undefined
   const nombreDoc = proyecto?.nombre ?? det?.proyecto.nombre ?? ''
@@ -467,7 +472,7 @@ export default function ProyectosView({ initialProyectoId, initialArtefacto, abr
                 onMeta={m => setMetaArt(m)} onSucio={setHubSucio} />
             </div>}
 
-            {docAbierto && vista.startsWith('doc:') && <div className="flex-1 min-h-0 flex flex-col"><DocumentoEditor key={vista} pagina proyectoId={pid} fase={docAbierto.fase} clave={docAbierto.clave} titulo={docAbierto.titulo} editable sesionId={sid ?? undefined} onCerrar={() => { setVista(docAbierto.fase); setDocAbierto(null); refrescar() }} onCambio={refrescar} /></div>}
+            {docAbierto && vista.startsWith('doc:') && <div className="flex-1 min-h-0 flex flex-col"><DocumentoEditor key={vista} pagina adaptador={docAbierto.clave === 'diseno_tecnico' ? adaptadorDis : undefined} proyectoId={pid} fase={docAbierto.fase} clave={docAbierto.clave} titulo={docAbierto.titulo} editable sesionId={sid ?? undefined} onCerrar={() => { setVista(docAbierto.fase); setDocAbierto(null); refrescar() }} onCambio={refrescar} /></div>}
 
             {vista !== 'asistente' && !tabVista && !vista.startsWith('doc:') && fasesRes?.fases && (() => {
               const f = fasesRes.fases.find(x => x.clave === vista)
