@@ -12,6 +12,7 @@ import {
   Sparkles, X, Minimize2, Languages, CheckCircle2, Lightbulb, PenLine, Send, ChevronLeft, MessageSquare, Boxes, ClipboardCheck,
 } from 'lucide-react'
 import ArchitectureCanvas, { type ArchNode, type ArchConnection } from '@/components/ArchitectureCanvas'
+import diagramaInteractivo from './diagramaInteractivo'
 import PlanVisualView from '@/components/PlanVisualView'
 import CronogramaTimeline from '@/components/CronogramaTimeline'
 import { extractStepsFromPlan } from '@/lib/planUtils'
@@ -773,6 +774,7 @@ export default function HubSolucion({ params: paramsProp, idDirecto, embebido = 
   const [cargandoBacklogMasivo, setCargandoBacklogMasivo] = useState(false)
 
   const [arquitecturaHtml, setArquitecturaHtml] = useState<string | null>(null)
+  const [verImportado, setVerImportado] = useState(false)
   const [archView, setArchView] = useState<'canvas' | 'html'>('canvas')
   // Generacion del diagrama con IA a partir de todo el contexto de la solucion
   const [archGenerando, setArchGenerando] = useState(false)
@@ -2126,6 +2128,11 @@ export default function HubSolucion({ params: paramsProp, idDirecto, embebido = 
                     {archGenerando ? 'Generando arquitectura…' : 'Generar con IA'}
                   </button>
                 )}
+                {archView === 'html' && arquitecturaHtml && (
+                  <button type="button" onClick={() => setVerImportado(v => !v)} className="ml-auto px-2.5 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 text-xs">
+                    {verImportado ? 'Ver el generado' : 'Ver el importado'}
+                  </button>
+                )}
                 {archView === 'html' && (
                   <button type="button" onClick={() => htmlFileInputRef.current?.click()} disabled={saving}
                     className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-gray-800 hover:bg-gray-700 text-gray-300 hover:text-white text-xs font-medium transition-colors disabled:opacity-50">
@@ -2164,9 +2171,9 @@ export default function HubSolucion({ params: paramsProp, idDirecto, embebido = 
                   onChange={(n, c) => { setArchNodes(n); setArchConnections(c) }}
                   fantasmas={fantasmasArq}
                 />
-              ) : arquitecturaHtml ? (
+              ) : (arquitecturaHtml && verImportado) || archNodes.length + (fantasmasArq?.nodes.length ?? 0) > 0 ? (
                 <iframe
-                  srcDoc={arquitecturaHtml}
+                  srcDoc={arquitecturaHtml && verImportado ? arquitecturaHtml : diagramaInteractivo({ nodes: archNodes, connections: archConnections }, fantasmasArq)}
                   className="w-full rounded-xl border border-gray-700"
                   style={{ height: '680px' }}
                   title="Diagrama de arquitectura"
