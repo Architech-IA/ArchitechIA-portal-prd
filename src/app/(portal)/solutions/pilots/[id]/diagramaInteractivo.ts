@@ -9,7 +9,7 @@ export default function diagramaInteractivo(actual: Diagrama, propuesto?: Diagra
   const flechas = [...actual.connections.map(c => ({ de: c.from, a: c.to, p: false })), ...(propuesto?.connections ?? []).map(c => ({ de: c.from, a: c.to, p: true }))]
   const datos = JSON.stringify({ nodos: nodos.map(n => ({ id: n.id, t: n.label, k: n.type, x: n.x, y: n.y, p: n.p })), flechas }).replace(/</g, '\\u003c')
   return `<!doctype html><html lang="es"><head><meta charset="utf-8"><style>
-*{box-sizing:border-box;margin:0}body{font-family:system-ui,sans-serif;background:#0b0c1c;color:#e5e7eb;height:100vh;overflow:hidden}
+*{box-sizing:border-box;margin:0}body{user-select:none;-webkit-user-select:none;font-family:system-ui,sans-serif;background:#0b0c1c;color:#e5e7eb;height:100vh;overflow:hidden}
 #v{position:absolute;inset:0;cursor:grab;touch-action:none;background-image:radial-gradient(#ffffff14 1px,transparent 1px);background-size:20px 20px}
 #m{position:absolute;left:0;top:0;transform-origin:0 0}svg{position:absolute;overflow:visible;left:0;top:0}
 .n{position:absolute;width:210px;min-height:74px;padding:9px 11px;border-radius:12px;border:1px solid var(--c);background:#14162b;text-align:left;color:inherit;font:inherit;cursor:pointer;transition:opacity .2s,box-shadow .2s}
