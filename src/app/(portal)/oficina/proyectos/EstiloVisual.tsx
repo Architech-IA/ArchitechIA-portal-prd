@@ -41,11 +41,11 @@ export default function EstiloVisual({ proyectoId, onCerrar }: { proyectoId: str
   const tarjeta = { background: 'var(--tarjeta)', border: '1px solid var(--borde)', borderRadius: 10, padding: 12 }
 
   return createPortal(
-    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.65)' }} onClick={e => { if (e.target === e.currentTarget) onCerrar() }}>
+    <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(20px)' }} onClick={e => { if (e.target === e.currentTarget) onCerrar() }}>
       <link rel="stylesheet" href={urlFuentes(TIPOGRAFIAS.flatMap(t => [t.titulo, t.cuerpo]))} />
       <style>{codigo(sel).replace(/@import[^\n]*\n/, '').replace(/:root\{/, '.ev-vista{').replace(/\nbody\{/, '\n.ev-vista{').replace(/h1,h2,h3\{/, '.ev-vista h3{')
         + FONDOS.map((f, i) => cssFondo(f, sel.paleta, `ev${i}`).css).join('\n')}</style>
-      <div role="dialog" aria-label="Estilo visual de la demo" className="w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden" style={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 16 }}>
+      <div role="dialog" aria-label="Estilo visual de la demo" className="w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden" style={{ background: 'rgba(15,23,42,0.72)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 24, backdropFilter: 'blur(40px) saturate(180%)', boxShadow: '0 8px 64px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08)' }}>
         <div className="flex items-center gap-3 px-5 py-3 border-b border-white/10">
           <div className="flex-1 min-w-0">
             <h2 className="text-[15px] font-bold text-gray-100">Estilo visual de la demo</h2>
