@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Pause, Play, MoreVertical, RefreshCw, Terminal, Pin, PinOff, ExternalLink, Loader2, Snowflake, Box, X, History } from 'lucide-react'
+import { Pause, Play, MoreVertical, RefreshCw, Terminal, Pin, PinOff, ExternalLink, Loader2, Snowflake, Box, X, History, Trash2 } from 'lucide-react'
 
 // Panel de infraestructura de las demos: salud del servidor y, por demo, sus contenedores (app + base) con las acciones de dormir, despertar, reiniciar y ver logs.
 // El navegador no habla con Docker: pide al servidor, que valida que seas administrador y que el contenedor sea de una demo.
@@ -128,6 +128,23 @@ export default function InfraDemos() {
   const [hist, setHist] = useState<Evento[] | null>(null)
   const [progreso, setProgreso] = useState('')
   const [previa, setPrevia] = useState<Previa | null>(null)
+  const [borrar, setBorrar] = useState<{ id: string; nombre: string; cargando: boolean; items: { tipo: string; nombre: string }[]; avisos: string[]; repo: boolean; texto: string; borrando: boolean; error: string } | null>(null)
+  async function pedirBorrado(x: DemoI) {
+    setBorrar({ id: x.id, nombre: x.nombre, cargando: true, items: [], avisos: [], repo: false, texto: '', borrando: false, error: '' })
+    try {
+      const r = await llamar<{ items: { tipo: string; nombre: string }[]; avisos: string[] }>(`/api/infra/demos/${x.id}/desmontar`, 'POST', { simular: true })
+      setBorrar(b => b && { ...b, cargando: false, items: r.items ?? [], avisos: r.avisos ?? [] })
+    } catch (e) { setBorrar(b => b && { ...b, cargando: false, error: e instanceof Error ? e.message : 'No se pudo revisar' }) }
+  }
+  async function confirmarBorrado() {
+    if (!borrar) return
+    setBorrar(b => b && { ...b, borrando: true, error: '' })
+    try {
+      const r = await llamar<{ avisos: string[] }>(`/api/infra/demos/${borrar.id}/desmontar`, 'POST', { simular: false, confirmar: borrar.texto, borrarRepo: borrar.repo })
+      const av = r.avisos ?? []
+      setBorrar(null); avisar(av.length ? `${borrar.nombre} se borró, con avisos: ${av.join(' · ')}` : `${borrar.nombre} se borró por completo`); await cargar()
+    } catch (e) { setBorrar(b => b && { ...b, borrando: false, error: e instanceof Error ? e.message : 'No se pudo borrar' }) }
+  }
   const [reglas, setReglas] = useState<{ id: string; dias: string; mem: string } | null>(null)
   const tt = useRef<ReturnType<typeof setTimeout> | null>(null)
   const enCurso = useRef(0)
@@ -350,6 +367,29 @@ export default function InfraDemos() {
                           <button type="button" onClick={() => { setMenu(null); void verLogs(x) }} className="w-full flex items-center gap-2.5 px-2.5 h-8 rounded-md text-[13px] hover:bg-white/5 text-left"><Terminal size={14} /> Ver logs</button>
                           <button type="button" onClick={() => { setMenu(null); void fijar(x) }} className="w-full flex items-center gap-2.5 px-2.5 h-8 rounded-md text-[13px] hover:bg-white/5 text-left">{x.fijada ? <PinOff size={14} /> : <Pin size={14} />} {x.fijada ? 'Quitar de fijadas' : 'Fijar encendida'}</button>
                           <a href={x.url} target="_blank" rel="noopener noreferrer" onClick={() => setMenu(null)} className="w-full flex items-center gap-2.5 px-2.5 h-8 rounded-md text-[13px] hover:bg-white/5"><ExternalLink size={14} /> Abrir demo</a>
+                          <button type="button" onClick={() => { setMenu(null); void pedirBorrado(x) }} className="w-full flex items-center gap-2.5 px-2.5 h-8 rounded-md text-[13px] hover:bg-red-500/10 text-red-300 text-left"><Trash2 size={14} /> Borrar todo…</button>
+                        </div>)}
+                      {borrar && borrar.id === x.id && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" onClick={e => { e.stopPropagation(); if (!borrar.borrando) setBorrar(null) }}>
+                          <div className="w-full max-w-lg rounded-xl border border-red-500/40 bg-[#0d1522] p-5 shadow-2xl" onClick={e => e.stopPropagation()}>
+                            <p className="text-[15px] font-semibold text-white flex items-center gap-2"><Trash2 size={16} className="text-red-400" /> Borrar todo de «{borrar.nombre}»</p>
+                            {borrar.cargando ? <p className="mt-3 text-[13px] text-[#8b97ab] flex items-center gap-2"><Loader2 size={14} className="animate-spin" /> Revisando qué existe…</p> : (<>
+                              <p className="mt-2 text-[12.5px] text-[#9aa4b5]">Esto se borra y <b className="text-red-300">no se puede deshacer</b>:</p>
+                              <ul className="mt-2 max-h-48 overflow-y-auto space-y-1 text-[12.5px] text-[#cbd3e0]">
+                                {borrar.items.filter(i => i.tipo !== 'repositorio en GitHub').map((i, k) => <li key={k}><span className="text-[#7f8a9c]">{i.tipo}:</span> {i.nombre}</li>)}
+                                {borrar.items.length === 0 && <li className="text-[#7f8a9c]">No quedó nada desplegado.</li>}
+                              </ul>
+                              {borrar.avisos.map((a, k) => <p key={k} className="mt-2 text-[12px] text-amber-300">{a}</p>)}
+                              <label className="mt-3 flex items-start gap-2 text-[12.5px] text-[#cbd3e0] cursor-pointer"><input type="checkbox" checked={borrar.repo} onChange={e => setBorrar(b => b && { ...b, repo: e.target.checked })} className="mt-0.5" /> <span>Borrar también el repositorio en GitHub y el código (si no marcas esto, el código queda en GitHub y la Solución sigue apuntando a él).</span></label>
+                              <p className="mt-3 text-[12px] text-[#9aa4b5]">Para confirmar escribe el nombre exacto: <b className="text-white">{borrar.nombre}</b></p>
+                              <input value={borrar.texto} onChange={e => setBorrar(b => b && { ...b, texto: e.target.value })} className="mt-1.5 w-full h-9 rounded-lg bg-[#0a101b] border border-[#2a3a52] px-3 text-[13px] text-white outline-none focus:border-red-500/60" />
+                            </>)}
+                            {borrar.error && <p className="mt-2 text-[12.5px] text-red-300">{borrar.error}</p>}
+                            <div className="mt-4 flex justify-end gap-2">
+                              <button type="button" disabled={borrar.borrando} onClick={() => setBorrar(null)} className="h-9 px-3 rounded-lg border border-[#2a3a52] text-[13px] text-[#cbd3e0] hover:bg-white/5">Cancelar</button>
+                              <button type="button" disabled={borrar.cargando || borrar.borrando || borrar.texto.trim() !== borrar.nombre.trim()} onClick={() => void confirmarBorrado()} className="h-9 px-3 rounded-lg bg-red-600 text-[13px] font-semibold text-white disabled:opacity-40 inline-flex items-center gap-2">{borrar.borrando && <Loader2 size={13} className="animate-spin" />} Borrar todo</button>
+                            </div>
+                          </div>
                         </div>)}
                     </div>
                   </div>
