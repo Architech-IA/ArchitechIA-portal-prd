@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
-import { Loader2, ChevronDown, ChevronRight, Palette, FileText, LayoutTemplate } from 'lucide-react'
+import { Loader2, ChevronDown, ChevronRight, Palette, FileText, LayoutTemplate, Maximize2, X } from 'lucide-react'
 import { api, put } from './api'
 
 // Biblioteca de conocimiento y diseño (MASD-0026-0010): skills, sistemas de diseño y plantillas de paneles. Aquí se ve todo
@@ -26,6 +26,8 @@ export default function PanelBiblioteca({ proyectoId }: { proyectoId: string }) 
   const [detalle, setDetalle] = useState<Detalle | null>(null)
   const [leyendo, setLeyendo] = useState(false)
   const [guardando, setGuardando] = useState(false)
+  const [vista, setVista] = useState<{ clave: string; html: string } | null>(null)
+  const [ampliada, setAmpliada] = useState(false)
 
   const cargar = useCallback(async () => {
     setCargando(true); setError(null)
@@ -42,6 +44,10 @@ export default function PanelBiblioteca({ proyectoId }: { proyectoId: string }) 
     const clave = `${f.tipo}/${f.nombre}`
     if (!archivo && abierto === clave) { setAbierto(null); setDetalle(null); return }
     setAbierto(clave); setLeyendo(true)
+    if (!archivo && f.tipo === 'plantillas-ui') {
+      setVista(null)
+      api<Detalle>(`/api/biblioteca/${f.tipo}/${f.nombre}?archivo=vista.html`).then(d => setVista({ clave, html: d.contenido })).catch(() => setVista(null))
+    }
     try { setDetalle(await api<Detalle>(`/api/biblioteca/${f.tipo}/${f.nombre}${archivo ? `?archivo=${encodeURIComponent(archivo)}` : ''}`)) }
     catch (e) { setError(e instanceof Error ? e.message : 'No se pudo abrir') }
     finally { setLeyendo(false) }
@@ -94,6 +100,12 @@ export default function PanelBiblioteca({ proyectoId }: { proyectoId: string }) 
                         {f.cuandoUsar && <p><span className="text-[#6b7686]">Cuándo usarlo:</span> {f.cuandoUsar}</p>}
                         <p><span className="text-[#6b7686]">Versión</span> {f.version ?? '—'} · <span className="text-[#6b7686]">Licencia</span> {f.licencia ?? '—'}</p>
                         {f.origen && <p className="text-[10.5px]">{f.origen}</p>}
+                        {vista && vista.clave === clave && (
+                          <div>
+                            <div className="flex items-center justify-between mb-1"><span className="text-[10px] uppercase tracking-wider text-[#6b7686]">Vista previa (datos de ejemplo)</span>
+                              <button onClick={() => setAmpliada(true)} className="flex items-center gap-1 text-[10.5px] text-indigo-300 hover:text-indigo-200"><Maximize2 size={11} /> Ampliar</button></div>
+                            <iframe title={`Vista previa de ${f.nombre}`} sandbox="" srcDoc={vista.html} className="w-full rounded-lg bg-[#0b1220]" style={{ height: 300, border: '1px solid rgba(255,255,255,0.1)' }} />
+                          </div>)}
                         {leyendo && <Loader2 size={13} className="animate-spin" />}
                         {detalle && detalle.ficha.nombre === f.nombre && detalle.ficha.tipo === f.tipo && (
                           <>
@@ -110,6 +122,13 @@ export default function PanelBiblioteca({ proyectoId }: { proyectoId: string }) 
             </ul>
           </section>)
       })}
+      {ampliada && vista && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(20px)' }} onClick={() => setAmpliada(false)}>
+          <div className="w-full max-w-5xl rounded-2xl overflow-hidden" style={{ background: 'rgba(15,23,42,0.85)', border: '1px solid rgba(255,255,255,0.12)' }} onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between px-4 py-2 border-b border-white/10"><span className="text-[13px] text-gray-100">{abierto?.split('/')[1]} · vista previa</span><button aria-label="Cerrar" onClick={() => setAmpliada(false)} className="text-gray-400 hover:text-white"><X size={16} /></button></div>
+            <iframe title="Vista previa ampliada" sandbox="" srcDoc={vista.html} className="w-full bg-[#0b1220]" style={{ height: '78vh' }} />
+          </div>
+        </div>)}
       <p className="text-[10.5px] text-[#7f8a9c]">Esta biblioteca se edita con git (revisión por PR), no desde esta pantalla.</p>
     </div>
   )
