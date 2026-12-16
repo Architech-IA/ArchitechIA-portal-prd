@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { X, Check, Loader2 } from 'lucide-react'
 import { api, put, hace } from './api'
-import { FONDOS, PALETAS, TIPOGRAFIAS, MOVIMIENTOS, INICIAL, codigo, cssFondo, urlFuentes, type Seleccion } from './estilo'
+import Miniatura from './MiniaturaLayout'
+import { FONDOS, PALETAS, TIPOGRAFIAS, MOVIMIENTOS, LAYOUTS, INICIAL, codigo, cssFondo, urlFuentes, type Seleccion } from './estilo'
 
 interface Guardado { existe: boolean; seleccion?: Seleccion; actualizadoPor?: string; updatedAt?: string }
 
@@ -27,6 +28,7 @@ export default function EstiloVisual({ proyectoId, onCerrar }: { proyectoId: str
 
   const cambiar = (c: Partial<Seleccion>) => { setSel(s => ({ ...s, ...c })); setAviso('') }
   const marca = sel.paleta.n === 'Marca del cliente'
+  const elegido = LAYOUTS.find(l => l.n === sel.layout?.n)
   const tip = TIPOGRAFIAS.find(t => t.n === sel.tipografia) ?? TIPOGRAFIAS[0]
 
   async function guardar() {
@@ -58,6 +60,17 @@ export default function EstiloVisual({ proyectoId, onCerrar }: { proyectoId: str
         {(aviso || error) && <p className="px-5 py-1.5 text-[11px]" style={{ color: error ? '#fca5a5' : '#6ee7b7' }}>{error || aviso}</p>}
         <div className="flex-1 overflow-y-auto p-5 grid gap-5 lg:grid-cols-[340px_1fr] items-start">
           <div className="space-y-4">
+            <div><p className={titulo}>Distribución de pantalla (layout)</p>
+              <div className="grid grid-cols-2 gap-1.5">{LAYOUTS.map(l => (
+                <button key={l.n} onClick={() => cambiar({ layout: { n: l.n, d: l.d } })} aria-pressed={sel.layout?.n === l.n} title={l.d} className="rounded-lg p-1.5 text-left" style={chip(sel.layout?.n === l.n)}>
+                  <Miniatura l={l} color={sel.paleta.colores[0]} />
+                  <span className="block mt-1 text-[11px] font-medium text-gray-200">{l.n}</span>
+                  <span className="block text-[10px] text-[#7f8a9c]">{l.uso}</span>
+                </button>))}
+                <button onClick={() => cambiar({ layout: undefined })} aria-pressed={!sel.layout} className="rounded-lg p-1.5 text-left" style={chip(!sel.layout)}>
+                  <span className="block text-[11px] font-medium text-gray-200">Sin preferencia</span>
+                  <span className="block text-[10px] text-[#7f8a9c]">La IA decide</span>
+                </button></div></div>
             <div><p className={titulo}>Fondo</p>
               <div className="grid grid-cols-4 gap-1.5">{FONDOS.map((f, i) => (
                 <button key={f} onClick={() => cambiar({ fondo: f })} aria-pressed={sel.fondo === f} className="relative h-14 rounded-lg overflow-hidden" style={{ outline: sel.fondo === f ? '2px solid #f97316' : 'none', outlineOffset: 1 }}>
@@ -81,6 +94,10 @@ export default function EstiloVisual({ proyectoId, onCerrar }: { proyectoId: str
               <div className="flex flex-wrap gap-1.5">{MOVIMIENTOS.map(m => <button key={m} onClick={() => cambiar({ movimiento: m })} className={chipCls} style={chip(sel.movimiento === m)}>{m}</button>)}</div></div>
           </div>
           <div className="lg:sticky lg:top-0">
+            {elegido && (
+              <div className="mb-3"><p className={titulo}>Distribución: {elegido.n}</p>
+                <Miniatura l={elegido} color={sel.paleta.colores[0]} />
+                <p className="mt-1.5 text-[11px] text-gray-400">{elegido.d}</p></div>)}
             <p className={titulo}>Vista previa (datos de ejemplo)</p>
             <div className="ev-vista relative rounded-xl overflow-hidden" style={{ minHeight: 360 }}>
               <Fondo p="ev" capas={cssFondo(sel.fondo, sel.paleta).capas} />

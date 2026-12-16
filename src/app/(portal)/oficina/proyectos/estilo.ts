@@ -1,6 +1,26 @@
 // Catálogo de estilo visual. La vista previa usa EXACTAMENTE el CSS que se guarda y que recibe la IA.
 export interface Paleta { n: string; fondo: string; texto: string; oscuro: boolean; colores: [string, string, string] }
-export interface Seleccion { fondo: string; paleta: Paleta; tipografia: string; movimiento: string }
+/** `d` es la descripción que recibe la IA; `zonas` dibuja la miniatura (x, y, ancho, alto en una pantalla de 100x64). */
+export interface Layout { n: string; d: string; uso: string; zonas: [number, number, number, number, ('menu' | 'barra' | 'contenido')][] }
+export interface Seleccion { fondo: string; paleta: Paleta; tipografia: string; movimiento: string; layout?: { n: string; d: string } }
+
+export const LAYOUTS: Layout[] = [
+  { n: 'Menú lateral', uso: 'Sistemas con muchos módulos',
+    d: 'Sidebar fijo a la izquierda (unos 240 px) con la marca arriba, los módulos con icono y texto, y el usuario y Salir abajo. El contenido ocupa el resto. En celular el menú se abre y se cierra con un botón.',
+    zonas: [[0, 0, 24, 64, 'menu'], [28, 6, 68, 12, 'contenido'], [28, 22, 68, 36, 'contenido']] },
+  { n: 'Lateral compacto', uso: 'Tableros que necesitan ancho',
+    d: 'Sidebar estrecho a la izquierda (unos 64 px) solo con iconos, con el nombre visible al pasar el cursor o enfocar y un botón para expandirlo. El contenido ocupa casi todo el ancho. En celular el menú se abre y se cierra con un botón.',
+    zonas: [[0, 0, 10, 64, 'menu'], [14, 6, 40, 24, 'contenido'], [58, 6, 38, 24, 'contenido'], [14, 34, 82, 24, 'contenido']] },
+  { n: 'Lateral y barra superior', uso: 'Paneles con búsqueda y avisos',
+    d: 'Sidebar fijo a la izquierda con los módulos y, además, una barra superior sobre el contenido con el título de la pantalla, el buscador, los avisos y el usuario. En celular el menú se abre y se cierra con un botón.',
+    zonas: [[0, 0, 22, 64, 'menu'], [22, 0, 78, 11, 'barra'], [27, 17, 68, 40, 'contenido']] },
+  { n: 'Menú superior', uso: 'Aplicaciones con pocas secciones',
+    d: 'Barra de navegación horizontal arriba con la marca, los módulos, el usuario y Salir. El contenido va centrado debajo. En celular los módulos se agrupan en un menú desplegable.',
+    zonas: [[0, 0, 100, 12, 'menu'], [14, 18, 72, 14, 'contenido'], [14, 36, 72, 22, 'contenido']] },
+  { n: 'Lista y detalle', uso: 'Bandejas, clientes, casos',
+    d: 'Menú estrecho de iconos a la izquierda, una columna con la lista de registros y un panel amplio con el detalle del registro elegido. En celular se muestra la lista y el detalle abre en pantalla completa con botón para volver. Las pantallas sin registros usan todo el ancho.',
+    zonas: [[0, 0, 9, 64, 'menu'], [12, 4, 28, 56, 'barra'], [44, 4, 52, 56, 'contenido']] },
+]
 
 export const FONDOS = ['Blobs', 'Gradiente', 'Liquid', 'Aurora', 'Malla', 'Puntos', 'Ondas', 'Grano']
 export const PALETAS: Paleta[] = [
