@@ -44,7 +44,7 @@ function detalle(a: AccionIA): [string, string][] {
   if (a.tipo === 'TAREAS') return ((p.tareas ?? []) as { title: string }[]).slice(0, 8).map((t, i) => [String(i + 1), t.title])
   if (a.tipo === 'PLAN') return [...((p.epicas ?? []) as { nombre: string }[]).map(e => ['Épica', e.nombre] as [string, string]), ...((p.sprints ?? []) as { nombre: string }[]).map(s => ['Sprint', s.nombre] as [string, string])]
   if (a.tipo === 'DESPLIEGUE') {
-    return [['Qué', p.revertir ? 'Volver a la versión anterior de producción' : p.entorno === 'pruebas' ? `Copia de pruebas desde la rama «${p.rama ?? 'main'}»` : 'Producción: lo que está fusionado en main'], ...(p.nota ? [['Nota', String(p.nota)] as [string, string]] : [])]
+    return [['Qué', p.revertir ? 'Volver a la versión anterior de producción' : p.entorno === 'demo' ? 'Publicar la demo en su propia URL (no toca el proyecto final)' : p.entorno === 'pruebas' ? `Copia de pruebas desde la rama «${p.rama ?? 'main'}»` : 'Producción: lo que está fusionado en main'], ...(p.nota ? [['Nota', String(p.nota)] as [string, string]] : [])]
   }
   return []
 }
