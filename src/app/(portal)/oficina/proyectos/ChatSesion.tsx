@@ -604,8 +604,8 @@ export default function ChatSesion({ proyectoId, sesion, yo, onCambio, onAbrirSe
         </div>
       </div>
 
-      {devAbierto && (
-        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 60, backdropFilter: 'blur(20px)', padding: 16 }} onClick={() => !devOcupado && setDevAbierto(false)}>
+      {devAbierto && createPortal(
+        <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 80, backdropFilter: 'blur(20px)', padding: 16 }} onClick={() => !devOcupado && setDevAbierto(false)}>
           <div role="dialog" aria-modal="true" onClick={e => e.stopPropagation()} style={{ background: 'rgba(15,23,42,0.72)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 24, backdropFilter: 'blur(40px) saturate(180%)', boxShadow: '0 8px 64px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08)', width: '100%', maxWidth: 820, maxHeight: '90vh', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'linear-gradient(135deg,rgba(249,115,22,0.12),rgba(234,88,12,0.06),rgba(255,255,255,0.03))', padding: '18px 24px', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
               <h2 style={{ fontSize: 16, fontWeight: 800, color: '#f1f5f9', margin: 0 }}>Desarrollo · {devEstado?.rama ?? 'rama de la sesión'}</h2>
@@ -659,7 +659,7 @@ export default function ChatSesion({ proyectoId, sesion, yo, onCambio, onAbrirSe
                 {devOcupado ? <Loader2 size={12} className="animate-spin" /> : <GitBranch size={12} />} Subir rama</button>
             </div>
           </div>
-        </div>)}
+        </div>, document.body)}
       {plan && <PlanTareas proyectoId={proyectoId} sesionId={sesion.id} onCerrar={() => setPlan(false)} onAplicado={() => { setPlan(false); void api<{ mensajes: Mensaje[] }>(`${base}?desde=${encodeURIComponent(new Date(Date.now() - 60_000).toISOString())}`).then(r => merge(r.mensajes)); onCambio() }} />}
     </div>
   )
