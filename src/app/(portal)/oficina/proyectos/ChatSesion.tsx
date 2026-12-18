@@ -162,6 +162,13 @@ export default function ChatSesion({ proyectoId, sesion, yo, onCambio, onAbrirSe
     const ligada = texto === undefined ? [...lanzar].reverse().find(a => a.tipo === 'AGENTE') : undefined
     setEnviando(true); setError(null); setAviso(null)
     try {
+      // «Construir la demo» tiene su propia sesión: se abre (o se crea) y el mensaje se envía allí
+      if (ligada?.clave === 'construir_demo' && sesion.actividadClave !== 'construir_demo' && sesion.faseClave) {
+        const s = await post<{ id: string }>(`/api/proyectos/${proyectoId}/sesiones`, { tipo: 'LIBRE', privada: false, fase: sesion.faseClave, actividad: ligada.clave, titulo: ligada.titulo.slice(0, 80) })
+        await post(`/api/proyectos/${proyectoId}/sesiones/${s.id}/mensajes`, { contenido, adjuntoIds: adjuntos.map(a => a.id) })
+        setInput(''); setAdjuntos([]); setLanzar([]); setMenu(null); setCmdMenu(null); onCambio(); onAbrirSesion(s.id)
+        return
+      }
       const r = await post<{ mensajes: Mensaje[] }>(`${base}/mensajes`, { contenido, adjuntoIds: adjuntos.map(a => a.id), ...(ligada ? { actividad: ligada.clave } : {}) })
       merge(r.mensajes); setInput(''); setAdjuntos([]); setLanzar([]); setMenu(null); setCmdMenu(null); onCambio()
     } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo enviar') } finally { setEnviando(false); inputRef.current?.focus() }
