@@ -66,11 +66,13 @@ export default function VistaFase({ onIniciarActividad, onNuevaGeneral, creandoG
   const [slotChat, setSlotChat] = useState<HTMLElement | null>(null)
   const [panelModo, setPanelModo] = useState<'fase' | 'general'>('general')
   const [primero, setPrimero] = useState('')
+  const [generalSid, setGeneralSid] = useState<string | null>(null)
   // Las sesiones de rol de esta fase; el asistente de la fase es la conversación libre ligada a ella (sin rol). Cada fase tiene las suyas.
   const delaFase = (x: SesionRes) => x.faseClave === fase.clave && !!x.rol && x.estado !== 'ARCHIVADA'
   const activa = sesiones.find(x => x.id === faseSid && delaFase(x)) ?? null
   const abiertaReciente = [...sesiones].filter(x => delaFase(x) && x.estado === 'ACTIVA').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]?.id
-  const general = [...sesiones].filter(x => x.faseClave === fase.clave && !x.rol && x.tipo !== 'BITACORA' && x.estado === 'ACTIVA').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0] ?? null
+  const generales = [...sesiones].filter(x => x.faseClave === fase.clave && !x.rol && x.tipo !== 'BITACORA' && x.estado === 'ACTIVA').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+  const general = generales.find(x => x.id === generalSid) ?? generales[0] ?? null
   // Al entrar a la fase: si hay una sesión suya abierta (o la global ya es de esta fase), se muestra; si no, el asistente general
   useEffect(() => {
     if (activa) return
@@ -81,6 +83,8 @@ export default function VistaFase({ onIniciarActividad, onNuevaGeneral, creandoG
   useEffect(() => {
     const s = sesiones.find(x => x.id === sidActiva)
     if (s && delaFase(s) && s.id !== faseSid) { setFaseSid(s.id); setPanelModo('fase') }
+    // Una sesión de una actividad (sin rol) que se abre desde su popup pasa a verse en la pestaña del chat
+    else if (s && s.faseClave === fase.clave && !s.rol && s.tipo !== 'BITACORA' && s.estado === 'ACTIVA' && s.id !== generalSid) { setGeneralSid(s.id); setPanelModo('general') }
   }, [sidActiva, sesiones]) // eslint-disable-line react-hooks/exhaustive-deps
   // Lleva directo al editor de plantillas de fases, en la plantilla de este proyecto y en esta fase (solo los administradores pueden editarlas)
   const botonConfig = data.puedeAprobar && onAbrirPlantillas ? (
@@ -226,7 +230,7 @@ export default function VistaFase({ onIniciarActividad, onNuevaGeneral, creandoG
               <div className="h-1 rounded-full bg-white/[0.08] mb-2" role="progressbar" aria-valuemin={0} aria-valuemax={(fase.requeridos ?? []).length} aria-valuenow={(fase.requeridos ?? []).filter(r => r.ok).length}>
                 <div className="h-1 rounded-full bg-emerald-400 transition-all" style={{ width: `${(fase.requeridos ?? []).length ? ((fase.requeridos ?? []).filter(r => r.ok).length / (fase.requeridos ?? []).length) * 100 : 0}%` }} />
               </div>
-              <ActividadesDeFase editable={puede} onAbrirArtefacto={onAbrirArtefacto} onAbrirFicha={onAbrirFicha} onAbrirLead={onAbrirLead} fase={fase} proyectoId={proyectoId} sesiones={sesiones} onInvestigar={onInvestigarEmpresa} onIniciar={onIniciarActividad ? a => onIniciarActividad(a) : undefined} onAbrirSesion={id => onElegirSesion?.(id)} onCambio={onCambio} />
+              <ActividadesDeFase editable={puede} onAbrirArtefacto={onAbrirArtefacto} onAbrirFicha={onAbrirFicha} onAbrirLead={onAbrirLead} fase={fase} proyectoId={proyectoId} sesiones={sesiones} onInvestigar={onInvestigarEmpresa} onIniciar={onIniciarActividad ? a => onIniciarActividad(a) : undefined} onAbrirSesion={id => { onElegirSesion?.(id); const x = sesiones.find(y => y.id === id); if (x && !x.rol) { setGeneralSid(id); setPanelModo('general') } else if (x) { setFaseSid(id); setPanelModo('fase') } }} onCambio={onCambio} />
             </div>
             <div>
               <p className="text-[10px] uppercase tracking-wide text-[#7f8a9c] mb-1.5">Sesiones con la IA</p>
