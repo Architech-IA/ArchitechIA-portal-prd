@@ -5,6 +5,7 @@ import { Sparkles, Play, MessageSquare, Check, Loader2, Undo2, CalendarDays, Che
 import AsignarReunion from './AsignarReunion'
 import ReunionPopup from './ReunionPopup'
 import EntregablesDeFase from './EntregablesDeFase'
+import ActividadPopup from './ActividadPopup'
 import { post, type FaseVista, type FaseActividadVista, type SesionRes } from './api'
 
 // Las actividades de la fase: el trabajo que se hace como tareas del Backlog. Van bajo los entregables.
@@ -34,6 +35,9 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
   const [menu, setMenu] = useState<string | null>(null)
   const [elegirBorrar, setElegirBorrar] = useState(false)
   const [reunionDe, setReunionDe] = useState<FaseActividadVista | null>(null)
+  const [popup, setPopup] = useState<string | null>(null)
+  // Pulsar la tarjeta (no sus botones ni su menú) abre el popup de la actividad
+  const abrirDesdeCard = (k: string) => (e: React.MouseEvent) => { if ((e.target as HTMLElement).closest('button, a')) return; setPopup(k) }
 
   const items = fase.actividades.items
   if (!items.length) return <p className="text-[11px] text-[#7f8a9c]">Esta fase no define actividades.</p>
@@ -105,7 +109,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
           const opcion = 'flex items-center gap-1.5 text-[11px] px-3 py-1.5 w-full text-gray-200 hover:bg-white/10 disabled:opacity-50'
           return (
             <div key={a.clave} title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className={`rounded-lg px-3 transition-colors ${marco(a.clave)}`}>
-              <div className="flex items-center gap-3 h-[70px]">
+              <div className="flex items-center gap-3 h-[70px] cursor-pointer" onClick={abrirDesdeCard(a.clave)}>
                 {a.clave === siguiente ? <CircleDashed size={15} aria-label="Sigue esta" className="text-indigo-300 flex-shrink-0" /> : enCurso ? <Lock size={14} aria-label="Después" className="text-[#5b6475] flex-shrink-0" /> : <CircleDashed size={15} aria-label="Pendiente" className="text-[#7f8a9c] flex-shrink-0" />}
                 <p title={a.titulo} className="flex-1 min-w-0 ml-[3px] text-[11px] text-gray-200 leading-snug line-clamp-3">{a.titulo}</p>
                 {aviso && chip(aviso, a.status === 'FAILED' ? 'mal' : 'gris')}
@@ -146,7 +150,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
           }
           const accionDoc = editable && fase.estado !== 'CERRADA' && fase.estado !== 'HECHA' ? 'Abrir y editar el documento' : 'Ver el documento'
           return (
-            <div key={a.clave} title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className="flex items-center gap-3 h-[70px] rounded-lg px-3 bg-white/[0.04] hover:bg-white/[0.07] transition-colors">
+            <div key={a.clave} title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className="flex items-center gap-3 h-[70px] rounded-lg px-3 bg-white/[0.04] hover:bg-white/[0.07] transition-colors cursor-pointer" onClick={abrirDesdeCard(a.clave)}>
               <CheckCircle2 size={15} aria-label="Hecha" className="text-emerald-400 flex-shrink-0" />
               <p title={a.titulo} className="flex-1 min-w-0 ml-[3px] text-[11px] text-gray-200 leading-snug line-clamp-3">{a.titulo}</p>
               {doc ? (
@@ -170,9 +174,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
                 </div>)}
             </div>)
         }
-        const desplegada = expandida === a.clave || (expandida === null && a.clave === siguiente)
         const esSiguiente = a.clave === siguiente
-        const alternar = () => setExpandida(desplegada ? '' : a.clave)
         const conIA = abierta && a.tipo === 'AGENTE' && !investigar && !!onIniciar
         const conReunion = (abierta || reunionSinRegistrar) && editable && /reunion/i.test(a.entregable?.clave ?? '')
         const aviso = porAceptar ? 'Por aceptar' : ['IN_PROGRESS', 'FAILED', 'BLOCKED', 'CANCELLED'].includes(a.status ?? '') ? ESTADO_TAREA[a.status ?? ''] : !a.creada ? 'Aún no creada' : null
@@ -182,8 +184,8 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
         const hayMenu = conEliminar || conIA || !!investigar || conReunion || (abierta && editable) || (hecha && a.creada)
         return (
           <div key={a.clave} title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className={`rounded-lg px-3 transition-colors ${marco(a.clave)}`}>
-            <div className="flex items-center gap-3 h-[70px] cursor-pointer" tabIndex={0} aria-expanded={desplegada}
-              onClick={alternar} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); alternar() } }}>
+            <div className="flex items-center gap-3 h-[70px] cursor-pointer" tabIndex={0} aria-haspopup="dialog"
+              onClick={abrirDesdeCard(a.clave)} onKeyDown={e => { if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setPopup(a.clave) } }}>
               {hecha ? <CheckCircle2 size={15} aria-label="Hecha" className="text-emerald-400 flex-shrink-0" /> : enCurso && !esSiguiente ? <Lock size={14} aria-label="Después" className="text-[#5b6475] flex-shrink-0" /> : <CircleDashed size={15} aria-label={esSiguiente ? 'Sigue esta' : 'Pendiente'} className={`${esSiguiente ? 'text-indigo-300' : 'text-[#7f8a9c]'} flex-shrink-0`} />}
               <p title={a.titulo} className="flex-1 min-w-0 ml-[3px] text-[11px] text-gray-200 leading-snug line-clamp-3">{a.titulo}</p>
               {aviso && chip(aviso, porAceptar ? 'sigue' : a.status === 'FAILED' ? 'mal' : 'gris')}
@@ -208,14 +210,28 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
                 </div>)}
             </div>
 
-            {desplegada && a.entregable && (
-              <div className="pl-[27px] pb-2.5 empty:hidden">
-                <EntregablesDeFase key={a.entregable.clave} proyectoId={proyectoId} fase={fase} editable={editable} solo={a.entregable.clave} embebido onCambio={() => onCambio?.()} onAbrirArtefacto={onAbrirArtefacto} onAbrirFicha={onAbrirFicha} onAbrirLead={onAbrirLead} sesiones={sesiones} />
-              </div>)}
-
             {cerrando === a.clave && <div className="pb-2.5">{formCerrar(a)}</div>}
           </div>)
       })}
+      {popup && (() => {
+        const a = items.find(x => x.clave === popup)
+        if (!a) return null
+        const hecha = a.status === 'DONE'
+        const abierta = a.creada && !hecha && a.status !== 'CANCELLED'
+        const investigar = a.clave === 'ficha_cliente' && a.tipo === 'AGENTE' && !!onInvestigar && !hecha
+        const reunionSinRegistrar = hecha && !!a.entregable && !a.entregable.ok && /reunion/i.test(a.entregable.clave ?? '')
+        return (
+          <ActividadPopup a={a} fase={fase} proyectoId={proyectoId} sesiones={sesiones} editable={editable} ocupada={ocupada === a.clave}
+            conSesionIA={a.tipo === 'AGENTE' && !investigar && !!onIniciar} conInvestigar={investigar}
+            conReunion={(abierta || reunionSinRegistrar) && editable && /reunion/i.test(a.entregable?.clave ?? '')}
+            onCerrar={() => setPopup(null)} onAbrirSesion={id => { setPopup(null); onAbrirSesion?.(id) }}
+            onIniciar={() => { setPopup(null); void iniciar(a) }}
+            onMarcarHecha={() => { setPopup(null); setCerrando(a.clave); setEvidencia(''); setError(null) }}
+            onReabrir={() => { setPopup(null); void enviar(a, 'reabrir') }}
+            onAsignarReunion={() => { setPopup(null); setReunionDe(a) }}
+            onInvestigar={() => { setPopup(null); onInvestigar?.() }}
+            onCambio={() => onCambio?.()} onAbrirArtefacto={onAbrirArtefacto} onAbrirFicha={onAbrirFicha} onAbrirLead={onAbrirLead} />)
+      })()}
       {error && <p className="text-[11px] text-red-300">{error}</p>}
       {reunionAbierta && <ReunionPopup id={reunionAbierta} onCerrar={() => setReunionAbierta(null)} />}
       {reunionDe && <AsignarReunion proyectoId={proyectoId} faseClave={fase.clave} tituloSugerido={`${(reunionDe.entregable?.titulo ?? 'Reunión').replace(/ agendada$/i, '')} · ${fase.nombre}`.slice(0, 120)} onCerrar={() => setReunionDe(null)} onListo={async (_t, rid) => {
