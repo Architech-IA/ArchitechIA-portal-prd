@@ -73,6 +73,9 @@ export default function VistaFase({ onIniciarActividad, onNuevaGeneral, creandoG
   const abiertaReciente = [...sesiones].filter(x => delaFase(x) && x.estado === 'ACTIVA').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))[0]?.id
   const generales = [...sesiones].filter(x => x.faseClave === fase.clave && !x.rol && x.tipo !== 'BITACORA' && x.estado === 'ACTIVA').sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
   const general = generales.find(x => x.id === generalSid) ?? generales[0] ?? null
+  // Sin conversación abierta, el centro propone la primera actividad de la IA que aún no se ha hecho ni tiene sesión
+  const [iniciandoPaso, setIniciandoPaso] = useState(false)
+  const siguientePaso = fase.actividades.items.find(a => a.tipo === 'AGENTE' && a.status !== 'DONE' && a.status !== 'CANCELLED' && !sesiones.some(s => s.faseClave === fase.clave && s.actividadClave === a.clave && s.estado === 'ACTIVA')) ?? null
   // Al entrar a la fase: si hay una sesión suya abierta (o la global ya es de esta fase), se muestra; si no, el asistente general
   useEffect(() => {
     if (activa) return
@@ -163,8 +166,15 @@ export default function VistaFase({ onIniciarActividad, onNuevaGeneral, creandoG
             : general && renderChat ? <div className="flex-1 min-h-0">{renderChat(general, slotChat)}</div>
             : (
               <div className="flex-1 flex flex-col items-center justify-center text-center px-8 gap-3">
-                <p className="text-[13px] text-gray-200 font-medium">Asistente de esta fase</p>
-                <p className="text-[11px] text-[#7f8a9c] max-w-sm leading-snug">Pregúntale lo que quieras sobre el proyecto o pídele que trabaje en algo de esta fase. Cada fase tiene su propia conversación; tiene el mismo contexto, herramientas y permisos que una sesión de la fase.</p>
+                {siguientePaso && onIniciarActividad && (
+                  <div className="w-full max-w-md rounded-xl p-4 text-left" style={{ background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.3)' }}>
+                    <p className="text-[10px] uppercase tracking-wide text-indigo-300 mb-1">Siguiente paso</p>
+                    <p className="text-[14px] text-gray-100 font-medium leading-snug">{siguientePaso.titulo}</p>
+                    <p className="text-[11px] text-[#7f8a9c] mt-1 mb-3">Cada actividad tiene su propia sesión con la IA, con el contexto de esta fase.</p>
+                    <button disabled={iniciandoPaso} onClick={async () => { setIniciandoPaso(true); try { await onIniciarActividad(siguientePaso) } finally { setIniciandoPaso(false) } }} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] text-white disabled:opacity-50" style={{ background: 'rgba(99,102,241,0.85)' }}>{iniciandoPaso ? <Loader2 size={12} className="animate-spin" /> : <Play size={12} />} Iniciar con IA</button>
+                  </div>)}
+                <p className="text-[12px] text-gray-300 font-medium mt-2">{siguientePaso ? 'O pregunta algo sobre la fase' : 'Asistente de esta fase'}</p>
+                <p className="text-[11px] text-[#7f8a9c] max-w-sm leading-snug">Pregúntale lo que quieras sobre el proyecto o pídele que trabaje en algo de esta fase. Tiene el mismo contexto, herramientas y permisos que una sesión de la fase.</p>
                 <div className="w-full max-w-md flex gap-2">
                   <textarea value={primero} onChange={e => setPrimero(e.target.value)} rows={3} placeholder="Escribe tu primer mensaje…" className="flex-1 rounded-lg px-3 py-2 text-[12px] text-gray-200 bg-black/30 border border-white/10 outline-none focus:border-indigo-400/50" />
                   <button disabled={creandoGeneral || !primero.trim() || !onNuevaGeneral} onClick={() => { const t = primero; setPrimero(''); void onNuevaGeneral?.(t, fase.clave) }} className="self-end flex items-center gap-1.5 px-3 py-2 rounded-lg text-[12px] text-white disabled:opacity-40" style={{ background: 'rgba(99,102,241,0.85)' }}>{creandoGeneral ? <Loader2 size={12} className="animate-spin" /> : <Send size={12} />} Enviar</button>
