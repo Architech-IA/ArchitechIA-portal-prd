@@ -6,6 +6,7 @@ import AsignarReunion from './AsignarReunion'
 import ReunionPopup from './ReunionPopup'
 import EntregablesDeFase from './EntregablesDeFase'
 import ActividadPopup from './ActividadPopup'
+import ProbadorVisual from './ProbadorVisual'
 import { post, type FaseVista, type FaseActividadVista, type SesionRes } from './api'
 
 // Las actividades de la fase: el trabajo que se hace como tareas del Backlog. Van bajo los entregables.
@@ -36,6 +37,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
   const [elegirBorrar, setElegirBorrar] = useState(false)
   const [reunionDe, setReunionDe] = useState<FaseActividadVista | null>(null)
   const [popup, setPopup] = useState<string | null>(null)
+  const [probador, setProbador] = useState(false)
   // Pulsar la tarjeta (no sus botones ni su menú) abre el popup de la actividad
   const abrirDesdeCard = (k: string) => (e: React.MouseEvent) => { if ((e.target as HTMLElement).closest('button, a')) return; setPopup(k) }
 
@@ -189,6 +191,9 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
               {hecha ? <CheckCircle2 size={15} aria-label="Hecha" className="text-emerald-400 flex-shrink-0" /> : enCurso && !esSiguiente ? <Lock size={14} aria-label="Después" className="text-[#5b6475] flex-shrink-0" /> : <CircleDashed size={15} aria-label={esSiguiente ? 'Sigue esta' : 'Pendiente'} className={`${esSiguiente ? 'text-indigo-300' : 'text-[#7f8a9c]'} flex-shrink-0`} />}
               <p title={a.titulo} className="flex-1 min-w-0 ml-[3px] text-[11px] text-gray-200 leading-snug line-clamp-3">{a.titulo}</p>
               {aviso && chip(aviso, porAceptar ? 'sigue' : a.status === 'FAILED' ? 'mal' : 'gris')}
+              {(fase.requeridos?.some(q => q.clave === a.entregable?.clave && q.tipo === 'probador') || /probador visual/i.test(a.titulo)) && (
+                <button onClick={e => { e.stopPropagation(); setProbador(true) }} title="Abrir el probador visual de la demo" className="text-[10px] leading-4 px-2 py-0.5 rounded-md flex-shrink-0" style={{ background: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.4)', color: '#fed7aa', fontWeight: 500 }}>Probar</button>
+              )}
               {esSiguiente && conIA && (
                 <button disabled={ocup} onClick={e => { e.stopPropagation(); trabajar() }} title={sesion ? 'Abrir la sesión de IA' : 'Iniciar con IA'} className="text-[10px] leading-4 px-2 py-0.5 rounded-md flex-shrink-0 disabled:opacity-50" style={{ background: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.4)', color: '#fed7aa', fontWeight: 500 }}>{sesion ? 'Abrir' : 'Iniciar'}</button>)}
               {hayMenu && (
@@ -233,6 +238,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
             onCambio={() => onCambio?.()} onAbrirArtefacto={onAbrirArtefacto} onAbrirFicha={onAbrirFicha} onAbrirLead={onAbrirLead} />)
       })()}
       {error && <p className="text-[11px] text-red-300">{error}</p>}
+      {probador && <ProbadorVisual proyectoId={proyectoId} onCerrar={() => { setProbador(false); onCambio?.() }} />}
       {reunionAbierta && <ReunionPopup id={reunionAbierta} onCerrar={() => setReunionAbierta(null)} />}
       {reunionDe && <AsignarReunion proyectoId={proyectoId} faseClave={fase.clave} tituloSugerido={`${(reunionDe.entregable?.titulo ?? 'Reunión').replace(/ agendada$/i, '')} · ${fase.nombre}`.slice(0, 120)} onCerrar={() => setReunionDe(null)} onListo={async (_t, rid) => {
         const enlace = `${window.location.origin}/meetings?m=${encodeURIComponent(rid)}`
