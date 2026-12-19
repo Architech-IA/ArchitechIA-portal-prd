@@ -64,7 +64,7 @@ export default function VistaFase({ onIniciarActividad, onNuevaGeneral, creandoG
   // y la sesión de esta fase que se haya elegido. Si ya hay una sesión de la fase abierta, se muestra esa.
   const [faseSid, setFaseSid] = useState<string | null>(null)
   const [slotChat, setSlotChat] = useState<HTMLElement | null>(null)
-  const [panelModo, setPanelModo] = useState<'fase' | 'general' | 'lista'>('general')
+  const [panelModo, setPanelModo] = useState<'fase' | 'general'>('general')
   const [primero, setPrimero] = useState('')
   const [generalSid, setGeneralSid] = useState<string | null>(null)
   // Las sesiones de rol de esta fase; el asistente de la fase es la conversación libre ligada a ella (sin rol). Cada fase tiene las suyas.
@@ -158,14 +158,11 @@ export default function VistaFase({ onIniciarActividad, onNuevaGeneral, creandoG
               style={{ color: panelModo === 'general' ? '#e5e7eb' : '#6b7686', borderBottom: panelModo === 'general' && activa ? '2px solid rgba(249,115,22,0.8)' : '2px solid transparent', paddingBottom: 2 }}>Asistente</button>
             {activa && <button onClick={() => { setPanelModo('fase'); onElegirSesion?.(activa.id) }} className="text-[11px] font-semibold uppercase tracking-[0.08em] transition-colors hover:text-gray-100 max-w-[280px] truncate" aria-pressed={panelModo === 'fase'} title={activa.titulo}
               style={{ color: panelModo === 'fase' ? '#e5e7eb' : '#6b7686', borderBottom: panelModo === 'fase' && activa ? '2px solid rgba(249,115,22,0.8)' : '2px solid transparent', paddingBottom: 2 }}>Sesión · {activa.titulo}</button>}
-            <button onClick={() => setPanelModo('lista')} className="text-[11px] font-semibold uppercase tracking-[0.08em] transition-colors hover:text-gray-100" aria-pressed={panelModo === 'lista'}
-              style={{ color: panelModo === 'lista' ? '#e5e7eb' : '#6b7686', borderBottom: panelModo === 'lista' ? '2px solid rgba(249,115,22,0.8)' : '2px solid transparent', paddingBottom: 2 }}>Sesiones ({sesiones.filter(x => x.faseClave === fase.clave && x.tipo !== 'BITACORA' && x.estado !== 'ARCHIVADA').length})</button>
             <span className="flex-1" />
             <div ref={setSlotChat} className="flex items-center gap-2" />
             {panelModo === 'general' && general && onNuevaGeneral && <button disabled={creandoGeneral} onClick={() => void onNuevaGeneral('', fase.clave)} className="flex items-center gap-1 text-[11px] px-2 py-1 rounded-lg text-indigo-200 disabled:opacity-50" style={{ background: 'rgba(99,102,241,0.12)', border: '1px dashed rgba(99,102,241,0.4)' }}>{creandoGeneral ? <Loader2 size={11} className="animate-spin" /> : <Plus size={11} />} Nueva conversación</button>}
           </header>
-          {panelModo === 'lista' ? <div className="flex-1 min-h-0"><SesionesDeFase fase={fase} sesiones={sesiones} creandoRol={creandoRol} onIniciarRol={onIniciarSesion} onAbrir={x => { onElegirSesion?.(x.id); if (x.rol) { setFaseSid(x.id); setPanelModo('fase') } else { setGeneralSid(x.id); setPanelModo('general') } }} /></div>
-            : panelModo === 'fase' && activa && renderChat ? <div className="flex-1 min-h-0">{renderChat(activa, slotChat)}</div>
+          {panelModo === 'fase' && activa && renderChat ? <div className="flex-1 min-h-0">{renderChat(activa, slotChat)}</div>
             : general && renderChat ? <div className="flex-1 min-h-0">{renderChat(general, slotChat)}</div>
             : (
               <div className="flex-1 flex flex-col items-center justify-center text-center px-8 gap-3">
@@ -244,6 +241,10 @@ export default function VistaFase({ onIniciarActividad, onNuevaGeneral, creandoG
                 <div className="h-1 rounded-full bg-emerald-400 transition-all" style={{ width: `${(fase.requeridos ?? []).length ? ((fase.requeridos ?? []).filter(r => r.ok).length / (fase.requeridos ?? []).length) * 100 : 0}%` }} />
               </div>
               <ActividadesDeFase editable={puede} onAbrirArtefacto={onAbrirArtefacto} onAbrirFicha={onAbrirFicha} onAbrirLead={onAbrirLead} fase={fase} proyectoId={proyectoId} sesiones={sesiones} onInvestigar={onInvestigarEmpresa} onIniciar={onIniciarActividad ? a => onIniciarActividad(a) : undefined} onAbrirSesion={id => { onElegirSesion?.(id); const x = sesiones.find(y => y.id === id); if (x && !x.rol) { setGeneralSid(id); setPanelModo('general') } else if (x) { setFaseSid(id); setPanelModo('fase') } }} onCambio={onCambio} />
+            </div>
+            <div>
+              <p className="text-[10px] uppercase tracking-wide text-[#7f8a9c] mb-1.5">Sesiones de la fase</p>
+              <SesionesDeFase fase={fase} sesiones={sesiones} creandoRol={creandoRol} onIniciarRol={onIniciarSesion} onAbrir={x => { onElegirSesion?.(x.id); if (x.rol) { setFaseSid(x.id); setPanelModo('fase') } else { setGeneralSid(x.id); setPanelModo('general') } }} />
             </div>
           </div>
         </Seccion>
