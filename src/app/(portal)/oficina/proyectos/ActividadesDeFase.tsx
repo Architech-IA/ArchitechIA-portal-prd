@@ -105,7 +105,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
         const reuPend = abierta && /reunion/i.test(a.entregable?.clave ?? '')
         if (docPend || reuPend) {
           const soloVer = !editable || fase.estado === 'CERRADA' || fase.estado === 'HECHA'
-          const conSesion = a.tipo === 'AGENTE' && !!onIniciar
+          const conSesion = !!onIniciar
           const aviso = porAceptar ? 'Por aceptar' : ['IN_PROGRESS', 'FAILED', 'BLOCKED'].includes(a.status ?? '') ? ESTADO_TAREA[a.status ?? ''] : null
           const principal = docPend ? (soloVer ? 'Ver' : docPend.ok ? 'Abrir' : 'Escribir') : editable ? 'Asignar' : null
           const opcion = 'flex items-center gap-1.5 text-[11px] px-3 py-1.5 w-full text-gray-200 hover:bg-white/10 disabled:opacity-50'
@@ -177,7 +177,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
             </div>)
         }
         const esSiguiente = a.clave === siguiente
-        const conIA = abierta && a.tipo === 'AGENTE' && !investigar && !!onIniciar
+        const conIA = abierta && !investigar && !!onIniciar
         const conReunion = (abierta || reunionSinRegistrar) && editable && /reunion/i.test(a.entregable?.clave ?? '')
         const aviso = porAceptar ? 'Por aceptar' : ['IN_PROGRESS', 'FAILED', 'BLOCKED', 'CANCELLED'].includes(a.status ?? '') ? ESTADO_TAREA[a.status ?? ''] : !a.creada ? 'Aún no creada' : null
         const opcion = 'flex items-center gap-1.5 text-[11px] px-3 py-1.5 w-full text-gray-200 hover:bg-white/10 disabled:opacity-50'
@@ -227,7 +227,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
         const reunionSinRegistrar = hecha && !!a.entregable && !a.entregable.ok && /reunion/i.test(a.entregable.clave ?? '')
         return (
           <ActividadPopup a={a} fase={fase} proyectoId={proyectoId} sesiones={sesiones} editable={editable} ocupada={ocupada === a.clave}
-            conSesionIA={a.tipo === 'AGENTE' && !investigar && !!onIniciar} conInvestigar={investigar}
+            conSesionIA={!investigar && !!onIniciar} conInvestigar={investigar}
             conReunion={(abierta || reunionSinRegistrar) && editable && /reunion/i.test(a.entregable?.clave ?? '')}
             onCerrar={() => setPopup(null)} onAbrirSesion={id => { setPopup(null); onAbrirSesion?.(id) }}
             onIniciar={() => { setPopup(null); void iniciar(a) }}
