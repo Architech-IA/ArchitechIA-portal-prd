@@ -44,8 +44,8 @@ export default function ActividadPopup({ a, fase, proyectoId, sesiones, editable
   const titulo = 'text-[10px] uppercase tracking-wide text-[#7f8a9c] mt-4 mb-1.5'
 
   return createPortal(
-    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 80, padding: 16 }} onClick={onCerrar}>
-      <div role="dialog" aria-modal="true" aria-label={a.titulo} onClick={e => e.stopPropagation()} className="w-full rounded-2xl p-5" style={{ maxWidth: 560, maxHeight: '88vh', overflowY: 'auto', background: '#161b27', border: '1px solid rgba(255,255,255,0.12)' }}>
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(20px) saturate(160%)', WebkitBackdropFilter: 'blur(20px) saturate(160%)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 80, padding: 16 }} onClick={onCerrar}>
+      <div role="dialog" aria-modal="true" aria-label={a.titulo} onClick={e => e.stopPropagation()} className="w-full rounded-2xl p-5" style={{ maxWidth: 560, maxHeight: '88vh', overflowY: 'auto', position: 'relative', background: 'linear-gradient(145deg, rgba(30,27,60,0.62), rgba(14,10,28,0.55))', backdropFilter: 'blur(48px) saturate(200%)', WebkitBackdropFilter: 'blur(48px) saturate(200%)', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 0 0 0 1px rgba(255,255,255,0.06) inset, 0 40px 80px rgba(0,0,0,0.65), 0 0 60px rgba(99,102,241,0.12)', animation: 'liquidModalIn 0.25s cubic-bezier(0.34,1.56,0.64,1) both' }}>
         <div className="flex items-start gap-3">
           <div className="flex-1 min-w-0">
             <p className="text-[16px] font-medium text-gray-100 leading-snug">{a.titulo}</p>
