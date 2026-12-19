@@ -33,7 +33,7 @@ export default function PanelArtefactos({ activo, onIr, meta, ficha, onAbrirFich
   const [demoViva, setDemoViva] = useState(false)
   useEffect(() => {
     setDemoViva(false)
-    if (pid) api<{ deployStatus?: string | null }>(`/api/proyectos/${pid}/deploy`).then(d => setDemoViva(d?.deployStatus === 'LIVE')).catch(() => {})
+    if (pid) api<{ deployStatus?: string | null; demoStatus?: string | null }>(`/api/proyectos/${pid}/deploy`).then(d => setDemoViva(d?.deployStatus === 'LIVE' || d?.demoStatus === 'LIVE')).catch(() => {})
   }, [pid, activo])
   const cargarDocs = useCallback(() => { if (pid) api<DocFase[]>(`/api/proyectos/${pid}/documentos`).then(l => setDocs(Array.isArray(l) ? l : [])).catch(() => setDocs([])) }, [pid])
   useEffect(() => { cargarDocs() }, [cargarDocs])

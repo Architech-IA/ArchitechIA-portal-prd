@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Loader2, X } from 'lucide-react'
-import { api, post } from './api'
+import { api, post, put } from './api'
 
 interface Hallazgo { gravedad?: string; pantalla?: string; problema?: string; esperado?: string; foto?: string }
 interface Informe {
@@ -13,6 +13,7 @@ interface Informe {
   tareaId?: string | null
   tarea?: string | null
   tareaEstado?: string | null
+  esDemo?: boolean
 }
 
 const COLOR: Record<string, string> = { alta: '#f87171', media: '#fbbf24', baja: '#94a3b8' }
@@ -23,6 +24,23 @@ export default function ProbadorVisual({ proyectoId, onCerrar }: { proyectoId: s
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState(false)
   const [foto, setFoto] = useState('')
+  // null = no es administrador: no ve ni configura el usuario de prueba.
+  const [vars, setVars] = useState<string[] | null>(null)
+  const [usuario, setUsuario] = useState('')
+  const [clave, setClave] = useState('')
+  const [cambiar, setCambiar] = useState(false)
+  useEffect(() => { api<{ nombres: string[] }>(`/api/proyectos/${proyectoId}/variables-prueba`).then(r => setVars(r.nombres)).catch(() => setVars(null)) }, [proyectoId])
+  const conAcceso = !!vars?.includes('PROBADOR_USUARIO') && vars.includes('PROBADOR_CLAVE')
+
+  async function guardarAcceso() {
+    setOcupado(true); setError('')
+    const v = `/api/proyectos/${proyectoId}/variables-prueba`
+    try {
+      await put(v, { nombre: 'PROBADOR_USUARIO', valor: usuario.trim() })
+      const r = await put<{ nombres: string[] }>(v, { nombre: 'PROBADOR_CLAVE', valor: clave })
+      setVars(r.nombres); setUsuario(''); setClave(''); setCambiar(false)
+    } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo guardar') } finally { setOcupado(false) }
+  }
 
   const cargar = useCallback(async () => {
     try { setD(await api<Informe>(url)) } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo cargar') }
@@ -83,13 +101,25 @@ export default function ProbadorVisual({ proyectoId, onCerrar }: { proyectoId: s
               </li>))}
           </ul>)}
 
+        {d?.estado === 'con_fallos' && d.esDemo && <p className="text-[12px] text-amber-200 mb-3">Corrige estos puntos en la sesión de construir la demo y vuelve a probar.</p>}
         {d?.tareaId && <p className="text-[12px] text-amber-200 mb-3">Enviado a Atlas en la tarea {d.tarea} ({d.tareaEstado}). Cuando termine, integra el sprint y despliega: la demo se prueba sola otra vez.</p>}
         {d?.estado === 'con_fallos' && !d.tareaId && vuelta > 2 && <p className="text-[12px] text-amber-200 mb-3">Ya se hicieron dos vueltas de corrección. Lo que ves sigue mal: revísalo a mano.</p>}
+
+        {vars !== null && (conAcceso && !cambiar
+          ? <p className="text-[12px] text-[#94a3b8] mb-3">Usuario de prueba guardado. <button onClick={() => setCambiar(true)} className="underline hover:text-white">Cambiar</button></p>
+          : <div className="rounded-xl p-3 mb-3" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)' }}>
+              <p className="text-[12px] text-gray-200 mb-2">Usuario de prueba, para pasar la pantalla de ingreso. Usa uno de ejemplo, nunca uno real. La IA no ve la contraseña.</p>
+              <div className="flex flex-wrap gap-2">
+                <input value={usuario} onChange={e => setUsuario(e.target.value)} placeholder="Usuario o correo" autoComplete="off" className="flex-1 min-w-[140px] rounded-lg px-2.5 py-1.5 text-[12px] text-gray-100 bg-black/30 border border-white/10 outline-none" />
+                <input value={clave} onChange={e => setClave(e.target.value)} type="password" placeholder="Contraseña" autoComplete="new-password" className="flex-1 min-w-[140px] rounded-lg px-2.5 py-1.5 text-[12px] text-gray-100 bg-black/30 border border-white/10 outline-none" />
+                <button onClick={() => void guardarAcceso()} disabled={ocupado || !usuario.trim() || !clave} className={boton}>Guardar</button>
+              </div>
+            </div>)}
 
         <div className="flex flex-wrap items-center gap-2">
           {d && d.estado !== 'probando' && <button onClick={() => void accion(url)} disabled={ocupado} className={boton}>{d.estado === 'sin_probar' ? 'Probar ahora' : 'Probar de nuevo'}</button>}
           <div className="flex-1" />
-          {d?.estado === 'con_fallos' && !d.tareaId && vuelta <= 2 && <button onClick={() => void accion(`${url}/corregir`)} disabled={ocupado} className={naranja} style={{ background: '#f26b1d' }}>Enviar a Atlas para corregir</button>}
+          {d?.estado === 'con_fallos' && !d.esDemo && !d.tareaId && vuelta <= 2 && <button onClick={() => void accion(`${url}/corregir`)} disabled={ocupado} className={naranja} style={{ background: '#f26b1d' }}>Enviar a Atlas para corregir</button>}
         </div>
       </div>
       {foto && (
