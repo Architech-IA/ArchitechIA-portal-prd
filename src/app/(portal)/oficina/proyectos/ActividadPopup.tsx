@@ -40,13 +40,15 @@ export default function ActividadPopup({ a, fase, proyectoId, sesiones, editable
   const estado = hecha ? 'Hecha' : ESTADO[a.status ?? ''] ?? (a.creada ? 'Pendiente' : 'Aún no creada')
   const chip = 'text-[11px] px-2 py-0.5 rounded-full'
   const btn = 'flex items-center gap-1.5 text-[12px] px-3 py-1.5 rounded-lg text-gray-100 hover:bg-white/10 disabled:opacity-50'
-  const borde = { border: '1px solid rgba(255,255,255,0.14)' }
-  const titulo = 'text-[10px] uppercase tracking-wide text-[#7f8a9c] mt-4 mb-1.5'
+  const borde = { background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.16)' }
+  const titulo = 'text-[10px] font-semibold uppercase tracking-[0.14em] text-indigo-200/60 mt-5 mb-2'
+  const vidrio = { background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.10)', boxShadow: '0 1px 0 rgba(255,255,255,0.06) inset' }
 
   return createPortal(
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(20px) saturate(160%)', WebkitBackdropFilter: 'blur(20px) saturate(160%)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 80, padding: 16 }} onClick={onCerrar}>
       <div role="dialog" aria-modal="true" aria-label={a.titulo} onClick={e => e.stopPropagation()} className="w-full rounded-2xl p-5" style={{ maxWidth: 560, maxHeight: '88vh', overflowY: 'auto', position: 'relative', background: 'linear-gradient(145deg, rgba(30,27,60,0.62), rgba(14,10,28,0.55))', backdropFilter: 'blur(48px) saturate(200%)', WebkitBackdropFilter: 'blur(48px) saturate(200%)', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 0 0 0 1px rgba(255,255,255,0.06) inset, 0 40px 80px rgba(0,0,0,0.65), 0 0 60px rgba(99,102,241,0.12)', animation: 'liquidModalIn 0.25s cubic-bezier(0.34,1.56,0.64,1) both' }}>
-        <div className="flex items-start gap-3">
+        <div className="flex items-start gap-3 pb-4" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+          <span className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={hecha ? { background: 'rgba(16,185,129,0.16)', color: '#6ee7b7', border: '1px solid rgba(16,185,129,0.3)' } : { background: 'rgba(99,102,241,0.18)', color: '#c7d2fe', border: '1px solid rgba(99,102,241,0.35)' }}>{hecha ? <CheckCircle2 size={19} /> : a.tipo === 'AGENTE' ? <Sparkles size={19} /> : <CircleDashed size={19} />}</span>
           <div className="flex-1 min-w-0">
             <p className="text-[16px] font-medium text-gray-100 leading-snug">{a.titulo}</p>
             <div className="flex flex-wrap items-center gap-1.5 mt-2">
@@ -62,7 +64,7 @@ export default function ActividadPopup({ a, fase, proyectoId, sesiones, editable
           <>
             <p className={titulo}>Sesión de esta actividad</p>
             {activa ? (
-              <div className="rounded-xl p-3" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)' }}>
+              <div className="rounded-xl p-3" style={vidrio}>
                 <div className="flex items-center gap-2.5">
                   <MessageSquare size={16} className="text-indigo-300 flex-shrink-0" />
                   <div className="flex-1 min-w-0">
@@ -75,7 +77,7 @@ export default function ActividadPopup({ a, fase, proyectoId, sesiones, editable
                 <p className="text-[11px] text-[#7f8a9c] mt-2">Solo puede haber una sesión activa por actividad. La sesión se cierra desde su chat.</p>
               </div>
             ) : abierta ? (
-              <div className="rounded-xl p-4 text-center" style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.1)' }}>
+              <div className="rounded-xl p-4 text-center" style={vidrio}>
                 <Sparkles size={20} className="mx-auto text-[#7f8a9c]" />
                 <p className="text-[13px] font-medium text-gray-100 mt-1.5">Sin sesión todavía</p>
                 <p className="text-[11px] text-[#9ca3af] mt-0.5 mb-3">Se crea una sesión propia con su rol, su lista de cierre y sus permisos.</p>
@@ -98,13 +100,13 @@ export default function ActividadPopup({ a, fase, proyectoId, sesiones, editable
         {a.entregable && (
           <>
             <p className={titulo}>Entregable</p>
-            <EntregablesDeFase key={a.entregable.clave} proyectoId={proyectoId} fase={fase} editable={editable} solo={a.entregable.clave} embebido onCambio={onCambio} onAbrirArtefacto={onAbrirArtefacto} onAbrirFicha={onAbrirFicha} onAbrirLead={onAbrirLead} sesiones={sesiones} />
+            <div className="rounded-xl p-3" style={vidrio}><EntregablesDeFase key={a.entregable.clave} proyectoId={proyectoId} fase={fase} editable={editable} solo={a.entregable.clave} embebido onCambio={onCambio} onAbrirArtefacto={onAbrirArtefacto} onAbrirFicha={onAbrirFicha} onAbrirLead={onAbrirLead} sesiones={sesiones} /></div>
           </>
         )}
 
         {(conInvestigar || conReunion || (abierta && editable) || (hecha && a.creada)) && (
-          <div className="flex flex-wrap items-center gap-2 mt-5 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.1)' }}>
-            {abierta && editable && <button disabled={ocupada} onClick={onMarcarHecha} className={btn} style={borde}><Check size={13} /> Marcar hecha</button>}
+          <div className="flex flex-wrap items-center gap-2 mt-6 pt-4" style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}>
+            {abierta && editable && <button disabled={ocupada} onClick={onMarcarHecha} className={btn} style={{ background: 'rgba(16,185,129,0.22)', border: '1px solid rgba(16,185,129,0.45)', color: '#a7f3d0' }}><Check size={13} /> Marcar hecha</button>}
             {hecha && a.creada && <button disabled={ocupada} onClick={onReabrir} className={btn} style={borde}><Undo2 size={13} /> Reabrir</button>}
             {conReunion && <button disabled={ocupada} onClick={onAsignarReunion} className={btn} style={borde}><CalendarDays size={13} /> Asignar reunión</button>}
             {conInvestigar && <button onClick={onInvestigar} className={btn} style={borde}><Sparkles size={13} /> Investigar la empresa</button>}
