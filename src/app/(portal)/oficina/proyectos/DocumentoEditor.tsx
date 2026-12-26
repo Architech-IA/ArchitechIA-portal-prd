@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePageTitleOverride } from '@/lib/pageTitleContext'
-import { Send, X, Save, History, Sparkles, Download, Loader2, Check, RotateCcw, ExternalLink, Printer, Settings, RefreshCw, ArrowLeft } from 'lucide-react'
+import { Send, X, Save, History, Sparkles, Download, Loader2, Check, RotateCcw, ExternalLink, Printer, Settings, RefreshCw, ArrowLeft, Upload } from 'lucide-react'
 import RevisionSpec from './RevisionSpec'
 import ImpactoPrevio from './ImpactoPrevio'
 import Paginas from './Paginas'
 import ConfigPlantilla, { TIPOS_PLANTILLA } from './ConfigPlantilla'
 import PanelRico, { aHtml, imprimir } from './PanelRico'
+import { FORMATOS_IMPORTAR, importarArchivo } from './importar'
+import { sanitizarHtml } from '../../solutions/pilots/[id]/sanitizar'
 import { RichToolbar } from '../../solutions/pilots/[id]/EditorRico'
 import { api, post, put, hace } from './api'
 import { TIPOS, CANALES } from '@/lib/documentos/tipos'
@@ -45,6 +47,9 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
   const [envTipo, setEnvTipo] = useState(() => (fase === 'propuesta' || /propuesta|cotiz|oferta/i.test(`${titulo} ${clave}`) ? 'Propuesta' : 'Otro'))
   const [enviando, setEnviando] = useState(false)
   const [registrado, setRegistrado] = useState<{ id: string; version: number } | null>(null)
+  const [importando, setImportando] = useState(false)
+  const [importado, setImportado] = useState<string | null>(null) // archivo cargado que aún no se guarda
+  const archivoRef = useRef<HTMLInputElement>(null)
   const sucio = !!doc && texto !== doc.contenido
   const abrirPestaña = () => {
     if (sucio && !window.confirm('Hay cambios sin guardar. ¿Abrirlo igualmente en la vista completa y descartarlos?')) return
@@ -53,7 +58,7 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
   }
 
   const cargar = useCallback(async () => {
-    try { const d0 = adaptador ? await adaptador.cargar() : await api<Doc>(base); const d = !d0.contenido.trim() && d0.estructura && !d0.propuesta ? { ...d0, contenido: d0.estructura } : d0; setDoc(d); setTexto(d.contenido); setVerProp(!!d.propuesta); setError('') } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo abrir el documento') }
+    try { const d0 = adaptador ? await adaptador.cargar() : await api<Doc>(base); const d = !d0.contenido.trim() && d0.estructura && !d0.propuesta ? { ...d0, contenido: d0.estructura } : d0; setDoc(d); setTexto(d.contenido); setImportado(null); setVerProp(!!d.propuesta); setError('') } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo abrir el documento') }
   }, [base, adaptador])
   useEffect(() => { void cargar() }, [cargar])
 
@@ -61,7 +66,8 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
     if (!doc || !editable || guardando) return
     setGuardando(true); setError(''); setAviso('')
     try {
-      const d = adaptador ? await adaptador.guardar(texto, doc.version, nota) : await put<Doc>(base, { contenido: texto, version: doc.version, nota })
+      const d = adaptador ? await adaptador.guardar(texto, doc.version, nota) : await put<Doc>(base, { contenido: texto, version: doc.version, nota: nota ?? (importado ? `Importado de «${importado}»` : undefined) })
+      setImportado(null)
       setDoc(d); setTexto(d.contenido); setVersiones(null); setAviso(`Guardado · versión ${d.version}`); onCambio()
     } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo guardar') } finally { setGuardando(false) }
   }
@@ -110,6 +116,19 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
       const r = await post<{ id: string; version: number }>('/api/repositorio-docs/enviar', { solucionId: proyectoId, faseClave: fase, entregableClave: clave, canal: envCanal, fecha: envFecha, tipo: envTipo })
       setRegistrado(r); setEnvio(false); setAviso(`Registrada como enviada · versión ${r.version} en Documentos`)
     } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo registrar el envío') } finally { setEnviando(false) }
+  }
+
+  // Carga un Word, PDF o PowerPoint en este mismo editor. No se guarda nada hasta pulsar Guardar; lo que hubiera queda en el historial.
+  async function importar(f: File) {
+    if (!doc || importando) return
+    const hayTexto = !!texto.replace(/<[^>]+>/g, '').trim() && !(doc.estructura && texto === doc.estructura)
+    if (hayTexto && !window.confirm(`«${f.name}» reemplaza el texto que ves en el editor${sucio ? ', incluidos tus cambios sin guardar' : ''}. ${doc.version > 0 ? 'La versión guardada queda en el historial. ' : ''}¿Continuar?`)) return
+    setImportando(true); setError(''); setAviso('')
+    try {
+      const r = await importarArchivo(f, sanitizarHtml, aHtml)
+      setTexto(r.html); setImportado(f.name.slice(0, 150))
+      setAviso(`«${f.name}» cargado en el editor. ${r.avisos.join(' ')} Revísalo y pulsa Guardar.`)
+    } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo importar el archivo') } finally { setImportando(false) }
   }
 
   async function abrirVersiones() {
@@ -166,6 +185,10 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
                 <button onClick={() => { setMenuDesc(false); imprimir(titulo, valorHtml) }} className="w-full text-left px-3 py-2 text-[12px] text-gray-100 hover:bg-white/5 flex items-center gap-2"><Printer size={12} /> Imprimir / PDF</button>
               </div>)}
           </div>
+          {editable && doc && !adaptador && !(verProp && !!doc.propuesta) && <>
+            <button onClick={() => archivoRef.current?.click()} disabled={importando} title="Cargar en el editor un archivo que ya tienes: Word, PDF, PowerPoint, Markdown, texto o HTML" className={`${btn} h-7 text-gray-200`} style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.15)' }}>{importando ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />} {importando ? 'Importando…' : 'Importar'}</button>
+            <input ref={archivoRef} type="file" accept={FORMATOS_IMPORTAR} className="hidden" aria-label="Archivo para importar" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void importar(f) }} />
+          </>}
           {editable && !(verProp && !!doc?.propuesta) && <button onClick={() => setPedirIa(n => n + 1)} title="Trabajar el documento completo con el Agente Documentador: generar con preguntas o mejorarlo" className={`${btn} h-7 text-[#FF7A2F]`} style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.15)' }}><Sparkles size={12} /> Agente</button>}
           {!pagina && <button onClick={abrirPestaña} title="Abrir el documento a pantalla completa dentro del proyecto" className={`${btn} text-gray-200`} style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.15)' }}><ExternalLink size={11} /> Abrir completo</button>}
           {pagina ? null : <button onClick={cerrar} aria-label="Cerrar" title="Cerrar" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#94a3b8', width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><X size={14} /></button>}
