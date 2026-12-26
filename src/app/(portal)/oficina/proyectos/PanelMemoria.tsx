@@ -1,12 +1,30 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Loader2, Save, Check, X, History, Sparkles, AlertTriangle } from 'lucide-react'
+import { Loader2, Save, Check, X, History, Sparkles, AlertTriangle, Undo2 } from 'lucide-react'
 import { api, put, post, ErrorApi, fechaHora } from './api'
 
 interface Memoria { contenido: string; version: number; actualizadoPor: string | null; updatedAt: string | null }
-interface VersionRes { version: number; origen: string; autor: string | null; nota: string | null; createdAt: string }
-interface Propuesta { id: string; contenidoPropuesto: string; resumenCambios: string; baseVersion: number; createdAt: string }
+interface Linea { seccion: string; agregar: string; reemplaza: string | null; evidencia?: string; porAprobar?: string | null }
+interface VersionRes { version: number; origen: string; autor: string | null; nota: string | null; createdAt: string; ops: Linea[] | null; deshechaPor: string | null; deshechaEn: string | null }
+interface Propuesta { id: string; contenidoPropuesto: string; resumenCambios: string; baseVersion: number; createdAt: string; ops: Linea[] | null; fuente: string | null }
+
+const ORIGEN: Record<string, string> = { AUTOMATICA: 'Automática', IA: 'IA', MANUAL: 'Persona' }
+
+/** Las líneas exactas que cambian: en verde lo que entra, tachado lo que sale, y la cita que lo respalda. */
+function Lineas({ ops }: { ops: Linea[] }) {
+  return (
+    <ul className="space-y-1.5 max-h-64 overflow-y-auto rounded-lg px-2 py-1.5 text-[11px] leading-relaxed" style={{ background: 'rgba(0,0,0,0.3)' }}>
+      {ops.map((o, i) => (
+        <li key={i}>
+          <p className="text-[10px] text-[#7f8a9c]">{o.seccion}{o.porAprobar ? ` · por aprobar: ${o.porAprobar}` : ''}</p>
+          {o.reemplaza && <p className="text-red-300/80 line-through">{o.reemplaza.replace(/^- /, '')}</p>}
+          <p className="text-emerald-300">{o.agregar.replace(/^- /, '')}</p>
+          {o.evidencia && <p className="text-[#7f8a9c]">Cita: «{o.evidencia}»</p>}
+        </li>))}
+    </ul>
+  )
+}
 
 const PLANTILLA = '# Memoria del proyecto\n\n## Decisiones\n\n## Acuerdos con el cliente\n\n## Restricciones\n\n## Glosario\n\n## Pendientes y preguntas abiertas\n'
 
@@ -29,6 +47,8 @@ export default function PanelMemoria({ proyectoId, onCambio }: { proyectoId: str
   const [verVersiones, setVerVersiones] = useState(false)
   const [editada, setEditada] = useState<Record<string, string>>({})
   const [resolviendo, setResolviendo] = useState<string | null>(null)
+  const [detalle, setDetalle] = useState<number | null>(null)
+  const [deshaciendo, setDeshaciendo] = useState<number | null>(null)
 
   const cargar = useCallback(async (mantenerBorrador = false) => {
     setCargando(true); setError(null)
@@ -62,10 +82,19 @@ export default function PanelMemoria({ proyectoId, onCambio }: { proyectoId: str
     } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo cargar la versión') }
   }
 
+  async function deshacer(v: number) {
+    if (sucio && !window.confirm('Tienes cambios sin guardar en el cuadro y se perderán. ¿Deshacer la versión de todos modos?')) return
+    setDeshaciendo(v); setError(null); setOk(null)
+    try {
+      const r = await post<{ version: number }>(`/api/proyectos/${proyectoId}/memoria/versiones/${v}/deshacer`)
+      setOk(`Se deshizo la versión ${v}. Quedó registrado como versión ${r.version}.`); await cargar(); onCambio()
+    } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo deshacer') } finally { setDeshaciendo(null) }
+  }
+
   async function resolver(p: Propuesta, accion: 'aprobar' | 'rechazar', forzar = false) {
     setResolviendo(p.id); setError(null); setOk(null)
     try {
-      await post(`/api/proyectos/${proyectoId}/memoria/propuestas/${p.id}`, { accion, contenido: editada[p.id], forzar })
+      await post(`/api/proyectos/${proyectoId}/memoria/propuestas/${p.id}`, { accion, contenido: editada[p.id], baseVersion: editada[p.id] === undefined ? undefined : p.baseVersion, forzar })
       setOk(accion === 'aprobar' ? 'Propuesta aprobada: la memoria tiene una versión nueva.' : 'Propuesta rechazada.')
       await cargar(); onCambio()
     } catch (e) {
@@ -80,14 +109,14 @@ export default function PanelMemoria({ proyectoId, onCambio }: { proyectoId: str
   if (cargando && !mem) return <div className="flex justify-center py-10 text-[#7f8a9c]"><Loader2 size={16} className="animate-spin" /></div>
   return (
     <div className="p-3 space-y-3">
-      <p className="text-[11px] text-[#7f8a9c]">Documento corto y curado (decisiones, acuerdos, restricciones, glosario). <b className="text-gray-300">La IA lo lee en todas las sesiones</b> del proyecto. Al cerrar una sesión propone cambios que tú apruebas.</p>
+      <p className="text-[11px] text-[#7f8a9c]">Documento corto y curado (decisiones, acuerdos, restricciones, glosario). <b className="text-gray-300">La IA lo lee en todas las sesiones</b> del proyecto. Se actualiza sola cuando una sesión queda quieta 20 minutos o cambia un documento; puedes deshacerlo en el historial. Lo que toca <b className="text-gray-300">alcance o dinero</b> espera tu aprobación.</p>
 
       {propuestas.map(p => (
         <div key={p.id} className="rounded-xl p-3 space-y-2" style={{ background: 'rgba(99,102,241,0.08)', border: '1px solid rgba(99,102,241,0.25)' }}>
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-indigo-200"><Sparkles size={12} /> Propuesta de la IA · {fechaHora(p.createdAt)}</div>
-          {p.resumenCambios && <p className="text-[11px] text-gray-300">{p.resumenCambios}</p>}
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-indigo-200"><Sparkles size={12} /> Por aprobar · {fechaHora(p.createdAt)}{p.fuente ? ` · ${p.fuente}` : ''}</div>
+          {!p.ops && p.resumenCambios && <p className="text-[11px] text-gray-300">{p.resumenCambios}</p>}
           {(mem?.version ?? 0) !== p.baseVersion && <p className="text-[11px] text-amber-400 flex items-center gap-1"><AlertTriangle size={11} /> Se calculó sobre la versión {p.baseVersion}; la vigente es la {mem?.version}.</p>}
-          {editada[p.id] === undefined ? (
+          {editada[p.id] === undefined && p.ops ? <Lineas ops={p.ops} /> : editada[p.id] === undefined ? (
             <div className="max-h-56 overflow-y-auto rounded-lg px-2 py-1.5 font-mono text-[11px] leading-relaxed" style={{ background: 'rgba(0,0,0,0.3)' }}>
               {lineas.find(x => x.id === p.id)!.d.map((x, i) => <div key={i} className={x.nueva ? 'text-emerald-300 bg-emerald-500/10' : 'text-[#7f8a9c]'}>{x.l || ' '}</div>)}
             </div>
@@ -95,7 +124,7 @@ export default function PanelMemoria({ proyectoId, onCambio }: { proyectoId: str
             <textarea value={editada[p.id]} onChange={e => setEditada(prev => ({ ...prev, [p.id]: e.target.value }))} rows={10}
               className="w-full rounded-lg px-2 py-1.5 font-mono text-[11px] text-gray-200 outline-none resize-y border border-white/10 focus:border-indigo-500/50" style={{ background: 'rgba(0,0,0,0.3)' }} />
           )}
-          <p className="text-[10px] text-[#7f8a9c]">En verde: líneas nuevas respecto a la memoria vigente.</p>
+          {!p.ops && <p className="text-[10px] text-[#7f8a9c]">En verde: líneas nuevas respecto a la memoria vigente.</p>}
           <div className="flex items-center gap-2">
             <button onClick={() => setEditada(prev => { const n = { ...prev }; if (n[p.id] === undefined) n[p.id] = p.contenidoPropuesto; else delete n[p.id]; return n })} className="text-[11px] text-gray-400 hover:text-gray-200 underline underline-offset-2">{editada[p.id] === undefined ? 'Editar antes de aprobar' : 'Ver cambios'}</button>
             <span className="flex-1" />
@@ -135,10 +164,19 @@ export default function PanelMemoria({ proyectoId, onCambio }: { proyectoId: str
               <li key={v.version}>
                 <button onClick={() => void verVersion(v.version)} className="w-full text-left rounded-lg px-2.5 py-1.5 hover:bg-white/5" style={{ border: '1px solid rgba(255,255,255,0.05)' }}>
                   <div className="flex items-center gap-2 text-[11px] text-gray-300"><span className="font-semibold">v{v.version}</span>
-                    <span className="text-[10px] px-1.5 rounded-full" style={{ background: v.origen === 'IA' ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.08)', color: v.origen === 'IA' ? '#a5b4fc' : '#9ca3af' }}>{v.origen}</span>
+                    <span className="text-[10px] px-1.5 rounded-full" style={{ background: v.origen === 'IA' ? 'rgba(99,102,241,0.2)' : 'rgba(255,255,255,0.08)', color: v.origen === 'IA' ? '#a5b4fc' : '#9ca3af' }}>{ORIGEN[v.origen] ?? v.origen}</span>
                     <span className="flex-1 truncate text-[#7f8a9c]">{v.autor}</span></div>
                   <p className="text-[11px] text-[#7f8a9c] truncate">{fechaHora(v.createdAt)}{v.nota ? ' · ' + v.nota : ''}</p>
                 </button>
+                {v.ops && v.ops.length > 0 && (
+                  <div className="px-2.5 pt-1 pb-1.5 space-y-1.5">
+                    <div className="flex items-center gap-3 text-[11px]">
+                      <button onClick={() => setDetalle(d => (d === v.version ? null : v.version))} aria-expanded={detalle === v.version} className="text-gray-300 hover:text-white underline underline-offset-2">{detalle === v.version ? 'Ocultar cambios' : 'Ver qué cambió'}</button>
+                      {v.deshechaEn ? <span className="text-[#7f8a9c]">Deshecha por {v.deshechaPor ?? '—'}, {fechaHora(v.deshechaEn)}</span>
+                        : <button onClick={() => void deshacer(v.version)} disabled={deshaciendo !== null} className="inline-flex items-center gap-1 text-amber-300 hover:text-amber-200 disabled:opacity-40">{deshaciendo === v.version ? <Loader2 size={11} className="animate-spin" /> : <Undo2 size={11} />}Deshacer</button>}
+                    </div>
+                    {detalle === v.version && <Lineas ops={v.ops} />}
+                  </div>)}
               </li>))}
           </ul>)}
       </div>

@@ -293,7 +293,7 @@ export default function ChatSesion({ proyectoId, sesion, yo, onCambio, onAbrirSe
   }
   async function cerrar() {
     const falta = (full?.cierre ?? sesion.cierre ?? []).filter(x => !x.ok).length
-    if (!window.confirm((falta ? `Faltan ${falta} punto(s) de la lista de cierre. ` : '') + '¿Cerrar la sesión? Queda guardada completa; se generará un resumen y una propuesta de actualización de la memoria del proyecto.')) return
+    if (!window.confirm((falta ? `Faltan ${falta} punto(s) de la lista de cierre. ` : '') + '¿Cerrar la sesión? Queda guardada completa; se generará un resumen y se actualizará la memoria del proyecto.')) return
     try { const s = await post<SesionFull>(`${base}/cerrar`); setFull(prev => (prev ? { ...prev, ...s } : prev)); onCambio() } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo cerrar') }
   }
   async function eliminar() {
@@ -308,7 +308,7 @@ export default function ChatSesion({ proyectoId, sesion, yo, onCambio, onAbrirSe
   const comandos = [
     { c: 'tasks', d: 'Elegir actividades de la fase para trabajarlas', ok: !!actividades?.length && !cerrada },
     { c: 'backlog', d: 'Proponer tareas de backlog con esta conversación', ok: hayConv && !esBitacora && !cerrada },
-    { c: 'close', d: 'Cerrar la sesión con resumen y propuesta de memoria', ok: !generando && mensajes.length > 0 && !esBitacora && !cerrada },
+    { c: 'close', d: 'Cerrar la sesión con resumen y actualizar la memoria', ok: !generando && mensajes.length > 0 && !esBitacora && !cerrada },
   ]
   const cmdOpciones = comandos.filter(x => !cmdMenu?.q || x.c.startsWith(cmdMenu.q))
   function ejecutarComando(x: { c: string; ok: boolean }) {
@@ -399,7 +399,7 @@ export default function ChatSesion({ proyectoId, sesion, yo, onCambio, onAbrirSe
           <CheckCircle2 size={14} className="flex-shrink-0" />
           <span className="flex-1">
             Sesión {full?.estado === 'ARCHIVADA' ? 'archivada' : 'cerrada'}.{' '}
-            {cerrando ? 'Generando el resumen y la propuesta de memoria…' : full?.cierreEstado === 'LISTO' ? 'Resumen guardado. Si la IA propuso cambios a la memoria, revísalos en el panel Memoria.' : full?.cierreEstado === 'ERROR' ? 'No se pudo generar el resumen del cierre.' : ''}
+            {cerrando ? 'Generando el resumen y actualizando la memoria…' : full?.cierreEstado === 'LISTO' ? 'Resumen guardado y memoria al día. Lo que toque alcance o dinero espera tu aprobación en el panel Memoria.' : full?.cierreEstado === 'ERROR' ? 'No se pudo generar el resumen del cierre.' : ''}
           </span>
           {cerrando && <Loader2 size={12} className="animate-spin" />}
           {full?.cierreEstado === 'LISTO' && <button onClick={() => onAbrirPanel('memoria')} className="underline underline-offset-2">Ver memoria</button>}
