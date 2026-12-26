@@ -7,6 +7,7 @@ import { TITULO_DE_TAB } from '../../solutions/pilots/[id]/ArbolArtefactos'
 import type { TabKey } from '../../solutions/pilots/[id]/espacio'
 import SesionesDeFase from './SesionesDeFase'
 import ActividadesDeFase from './ActividadesDeFase'
+import PorRevisar from './PorRevisar'
 import { post, hace, ETIQUETA_BLOQUE, type FasesRes, type FaseVista, type FaseActividadVista, type RecursoFase, type SesionRes } from './api'
 
 // Vista de UNA fase del proyecto (una pestaña por fase en Oficina > Proyectos): qué se busca, qué hay que hacer,
@@ -149,6 +150,8 @@ export default function VistaFase({ onIniciarActividad, onNuevaGeneral, creandoG
         </div>)}
       {cerrado && <p className="text-[12px] rounded-lg px-3 py-2" style={{ background: 'rgba(239,68,68,0.1)', color: '#fca5a5' }}>{data.estado === 'COMPLETADO' ? 'El proyecto está completado.' : 'La oportunidad se cerró como perdida: las fases ya no se mueven.'}</p>}
       {error && <p className="text-[11px] text-red-300">{error}</p>}
+
+      {data.iniciado && <PorRevisar proyectoId={proyectoId} onAbrirArtefacto={onAbrirArtefacto} />}
 
       {/* Lo que falta para cerrar la fase (50 %) junto al trabajo de la fase (50 %) */}
       <div className={`grid grid-cols-1 gap-4 items-start lg:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]`}>

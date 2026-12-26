@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePageTitleOverride } from '@/lib/pageTitleContext'
 import { Send, X, Save, History, Sparkles, Download, Loader2, Check, RotateCcw, ExternalLink, Printer, Settings, RefreshCw, ArrowLeft } from 'lucide-react'
 import RevisionSpec from './RevisionSpec'
+import ImpactoPrevio from './ImpactoPrevio'
 import Paginas from './Paginas'
 import ConfigPlantilla, { TIPOS_PLANTILLA } from './ConfigPlantilla'
 import PanelRico, { aHtml, imprimir } from './PanelRico'
@@ -179,6 +180,7 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
               <button onClick={() => void decidir('aceptar')} disabled={decidiendo} className={`${btn} text-white`} style={{ background: 'rgba(16,185,129,0.7)' }}><Check size={11} /> Aceptar</button>
               <button onClick={() => void decidir('rechazar')} disabled={decidiendo} className={`${btn} text-gray-300 border border-white/10`}>Rechazar</button>
             </>}
+            {!adaptador && <div className="basis-full"><ImpactoPrevio proyectoId={proyectoId} consulta={`entregable=${encodeURIComponent(clave)}&fase=${encodeURIComponent(fase)}`} /></div>}
           </div>)}
 
         {(error || aviso) && <p className="px-5 py-1.5 text-[11px] flex-shrink-0" style={{ color: error ? '#fca5a5' : '#6ee7b7' }}>{error || aviso}{!error && registrado && <> · <a href={`/documentos?doc=${registrado.id}`} className="underline">Ver en Documentos</a></>}</p>}

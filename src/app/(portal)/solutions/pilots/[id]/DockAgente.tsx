@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Loader2, Sparkles, Check, X, Bot } from 'lucide-react'
 import { apiJson, fechaCorta } from './hubApi'
 import { resumenOps, type Propuesta } from './espacio'
+import ImpactoPrevio from '../../../oficina/proyectos/ImpactoPrevio'
 
 export interface TareaLigada { id: string; taskCode: string | null; title: string; status: string }
 const COLOR_TAREA: Record<string, string> = { DONE: 'text-emerald-300', IN_PROGRESS: 'text-orange-300', FAILED: 'text-red-300', BLOCKED: 'text-amber-300', BACKLOG: 'text-gray-400' }
@@ -41,6 +42,7 @@ export default function DockAgente({ propuestas, sucio, tareas, onDecidida }: {
           <div className="flex flex-wrap gap-1">
             {resumenOps(p).map((t, i) => <span key={i} className="text-[11px] px-1.5 py-0.5 rounded bg-emerald-900/30 text-emerald-300">+ {t}</span>)}
           </div>
+          <ImpactoPrevio proyectoId={p.solucionId} consulta={`propuesta=${p.id}`} />
           <div className="flex flex-wrap items-center gap-2">
             <input value={nota[p.id] ?? ''} onChange={e => setNota({ ...nota, [p.id]: e.target.value })} placeholder="Nota (opcional)"
               className="flex-1 min-w-[140px] bg-gray-900 border border-gray-700 rounded-lg px-2 py-1 text-white placeholder-gray-500 text-xs focus:outline-none focus:border-cyan-500" />

@@ -28,6 +28,7 @@ export interface ArtefactoMeta {
 
 export interface Propuesta {
   id: string
+  solucionId: string
   clave: string
   titulo: string
   detalle: string | null
