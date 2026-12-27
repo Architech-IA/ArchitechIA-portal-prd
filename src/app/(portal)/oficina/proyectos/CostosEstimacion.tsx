@@ -33,8 +33,11 @@ function calcular(d: Datos, plan?: number) {
   const administrativos = Math.round((mano + gastos) * d.administrativos / 100), imprevistos = Math.round((mano + gastos) * d.imprevistos / 100), costo = mano + gastos + administrativos + imprevistos, precio = plan === undefined ? costo + Math.round(costo * d.ganancia / 100) : Math.round(d.planes[plan].precio), ganancia = precio - costo, iva = Math.round(precio * d.iva / 100)
   return { horas, mano, gastos, administrativos, imprevistos, costo, ganancia, precio, iva, total: precio + iva }
 }
+/** Gasto que siempre sale de primero, con o sin valor: lo que cuesta construir la solución con agentes de IA. */
+const AGENTICO = 'Costos de desarrollo agéntico'
+const conAgentico = (gs: Gasto[]): Gasto[] => { const es = (g: Gasto) => g.concepto.trim().toLowerCase() === AGENTICO.toLowerCase(); return [gs.find(es) ?? { concepto: AGENTICO, valor: 0, desde: 0 }, ...gs.filter(g => !es(g))] }
 /** Lo guardado antes de que existieran los gastos administrativos y los planes no los trae. */
-const completar = (x: Res): Res => ({ ...x, tarifas: { ...x.tarifas, administrativos: x.tarifas.administrativos ?? 0 }, datos: x.datos && { ...x.datos, administrativos: x.datos.administrativos ?? 0, planes: x.datos.planes ?? [], partidas: x.datos.partidas.map(p => ({ ...p, desde: p.desde ?? 0 })), gastos: x.datos.gastos.map(g => ({ ...g, desde: g.desde ?? 0 })) } })
+const completar = (x: Res): Res => ({ ...x, tarifas: { ...x.tarifas, administrativos: x.tarifas.administrativos ?? 0 }, datos: x.datos && { ...x.datos, administrativos: x.datos.administrativos ?? 0, planes: x.datos.planes ?? [], partidas: x.datos.partidas.map(p => ({ ...p, desde: p.desde ?? 0 })), gastos: conAgentico(x.datos.gastos.map(g => ({ ...g, desde: g.desde ?? 0 }))) } })
 const enPlanes = (planes: Plan[], desde: number) => !desde ? 'Todos' : desde === planes.length - 1 ? `Solo ${planes[desde].nombre || `plan ${desde + 1}`}` : `Desde ${planes[desde].nombre || `plan ${desde + 1}`}`
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
@@ -67,7 +70,7 @@ export default function CostosEstimacion({ proyectoId, onPoner, onCerrar }: { pr
   const [supuestos, setSupuestos] = useState<string[]>([])
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState<null | 'ia' | 'planes' | 'guardar' | 'tarifas'>(null)
-  const vacio = (t: Tarifas): Datos => ({ partidas: [], gastos: [], planes: [], administrativos: t.administrativos, imprevistos: t.imprevistos, ganancia: t.ganancia, iva: t.iva })
+  const vacio = (t: Tarifas): Datos => ({ partidas: [], gastos: conAgentico([]), planes: [], administrativos: t.administrativos, imprevistos: t.imprevistos, ganancia: t.ganancia, iva: t.iva })
   const sucio = !!r && !!d && JSON.stringify(d) !== JSON.stringify(r.datos ?? vacio(r.tarifas))
   const editable = (t: Tarifas): Tarifas => t.roles.length ? { ...t, roles: t.roles.map(x => ({ nombre: x.nombre, tarifa: x.tarifa, antes: x.nombre })) } : { ...t, roles: [{ nombre: '', tarifa: 0 }] }
   const tarSucio = !!r && !!tar && JSON.stringify(tar) !== JSON.stringify(editable(r.tarifas))
@@ -100,7 +103,7 @@ export default function CostosEstimacion({ proyectoId, onPoner, onCerrar }: { pr
     if (d?.partidas.length && !window.confirm('La propuesta de la IA reemplaza las partes que ves aquí. Los gastos con valor se conservan. ¿Continuar?')) return
     void correr('ia', async () => {
       const x = await post<{ partidas: Partida[]; gastos: Gasto[]; supuestos: string[] }>(`${url}/proponer`, {})
-      setD(q => { if (!q) return q; const g = q.gastos.filter(y => y.valor > 0); return { ...q, partidas: x.partidas.map(p => ({ ...p, desde: 0 })), gastos: [...g, ...x.gastos.map(y => ({ ...y, desde: 0 })).filter(y => !g.some(z => z.concepto.toLowerCase() === y.concepto.toLowerCase()))] } }); setSupuestos(x.supuestos)
+      setD(q => { if (!q) return q; const g = q.gastos.filter(y => y.valor > 0); return { ...q, partidas: x.partidas.map(p => ({ ...p, desde: 0 })), gastos: conAgentico([...g, ...x.gastos.map(y => ({ ...y, desde: 0 })).filter(y => !g.some(z => z.concepto.toLowerCase() === y.concepto.toLowerCase()))]) } }); setSupuestos(x.supuestos)
     })
   }
   const plan = (i: number, x: Partial<Plan>) => setD(q => q && ({ ...q, planes: q.planes.map((p, j) => j === i ? { ...p, ...x } : p) }))
