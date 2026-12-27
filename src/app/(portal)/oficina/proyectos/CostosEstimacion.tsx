@@ -10,12 +10,12 @@ import { api, post, put } from './api'
 
 /** `antes` es el nombre guardado mientras se edita: enlaza el rol con sus horas aunque se le cambie el nombre. */
 interface Rol { nombre: string; tarifa: number; antes?: string }
-interface Tarifas { roles: Rol[]; administrativos: number; imprevistos: number; ganancia: number; iva: number }
+interface Tarifas { roles: Rol[]; administrativos: number; imprevistos: number; comision: number; ganancia: number; iva: number }
 interface Partida { parte: string; rol: string; horas: number; tarifa: number; desde: number }
 interface Gasto { concepto: string; valor: number; desde: number }
 /** Van del más básico al más completo: cada uno suma lo de los anteriores, y `desde` dice a partir de cuál entra una parte o un gasto. */
 interface Plan { nombre: string; precio: number }
-interface Datos { partidas: Partida[]; gastos: Gasto[]; planes: Plan[]; administrativos: number; imprevistos: number; ganancia: number; iva: number }
+interface Datos { partidas: Partida[]; gastos: Gasto[]; planes: Plan[]; administrativos: number; imprevistos: number; comision: number; ganancia: number; iva: number }
 interface Res { version: number; datos: Datos | null; por: string | null; en: string | null; tarifas: Tarifas; puedeTarifas: boolean }
 
 const pesos = (n: number) => '$' + Math.round(n).toLocaleString('es-CO')
@@ -24,20 +24,22 @@ const campo = 'w-full rounded-lg px-2.5 py-1.5 text-[12px] text-gray-100 bg-whit
 const vidrio = { background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.10)', boxShadow: '0 1px 0 rgba(255,255,255,0.06) inset' }
 const boton = 'inline-flex items-center gap-1.5 text-[12px] font-medium px-3 py-2 rounded-lg border border-white/10 text-gray-200 hover:bg-white/10 disabled:opacity-40'
 const naranja = 'inline-flex items-center gap-1.5 text-[12px] font-semibold px-4 py-2 rounded-lg text-white hover:brightness-110 disabled:opacity-40'
-const PORC = [['administrativos', 'Gastos administrativos'], ['imprevistos', 'Imprevistos'], ['ganancia', 'Ganancia sobre el costo'], ['iva', 'IVA']] as const
+const PORC = [['administrativos', 'Gastos administrativos'], ['imprevistos', 'Imprevistos'], ['comision', 'Comisión'], ['ganancia', 'Ganancia sobre el costo'], ['iva', 'IVA']] as const
 
 /** La misma cuenta que hace el servidor al guardar (costos.rs). Con un plan, el ingreso es su precio y la utilidad es lo que queda. */
 function calcular(d: Datos, plan?: number) {
   const entra = (x: { desde: number }) => plan === undefined || x.desde <= plan, partidas = d.partidas.filter(entra), delPlan = d.gastos.filter(entra)
   const horas = partidas.reduce((s, p) => s + p.horas, 0), mano = partidas.reduce((s, p) => s + Math.round(p.horas * p.tarifa), 0), gastos = delPlan.reduce((s, g) => s + Math.round(g.valor), 0)
-  const administrativos = Math.round((mano + gastos) * d.administrativos / 100), imprevistos = Math.round((mano + gastos) * d.imprevistos / 100), costo = mano + gastos + administrativos + imprevistos, precio = plan === undefined ? costo + Math.round(costo * d.ganancia / 100) : Math.round(d.planes[plan].precio), ganancia = precio - costo, iva = Math.round(precio * d.iva / 100)
-  return { horas, mano, gastos, administrativos, imprevistos, costo, ganancia, precio, iva, total: precio + iva }
+  const administrativos = Math.round((mano + gastos) * d.administrativos / 100), imprevistos = Math.round((mano + gastos) * d.imprevistos / 100), base = mano + gastos + administrativos + imprevistos
+  // La comisión es una parte del ingreso (sin IVA); sin planes, el precio sube lo necesario para cubrirla
+  const precio = plan === undefined ? Math.round((base + Math.round(base * d.ganancia / 100)) / (1 - d.comision / 100)) : Math.round(d.planes[plan].precio), comision = Math.round(precio * d.comision / 100), costo = base + comision, ganancia = precio - costo, iva = Math.round(precio * d.iva / 100)
+  return { horas, mano, gastos, administrativos, imprevistos, comision, costo, ganancia, precio, iva, total: precio + iva }
 }
 /** Gasto que siempre sale de primero, con o sin valor: lo que cuesta construir la solución con agentes de IA. */
 const AGENTICO = 'Costos de desarrollo agéntico'
 const conAgentico = (gs: Gasto[]): Gasto[] => { const es = (g: Gasto) => g.concepto.trim().toLowerCase() === AGENTICO.toLowerCase(); return [gs.find(es) ?? { concepto: AGENTICO, valor: 0, desde: 0 }, ...gs.filter(g => !es(g))] }
 /** Lo guardado antes de que existieran los gastos administrativos y los planes no los trae. */
-const completar = (x: Res): Res => ({ ...x, tarifas: { ...x.tarifas, administrativos: x.tarifas.administrativos ?? 0 }, datos: x.datos && { ...x.datos, administrativos: x.datos.administrativos ?? 0, planes: x.datos.planes ?? [], partidas: x.datos.partidas.map(p => ({ ...p, desde: p.desde ?? 0 })), gastos: conAgentico(x.datos.gastos.map(g => ({ ...g, desde: g.desde ?? 0 }))) } })
+const completar = (x: Res): Res => ({ ...x, tarifas: { ...x.tarifas, administrativos: x.tarifas.administrativos ?? 0, comision: x.tarifas.comision ?? 0 }, datos: x.datos && { ...x.datos, administrativos: x.datos.administrativos ?? 0, comision: x.datos.comision ?? 0, planes: x.datos.planes ?? [], partidas: x.datos.partidas.map(p => ({ ...p, desde: p.desde ?? 0 })), gastos: conAgentico(x.datos.gastos.map(g => ({ ...g, desde: g.desde ?? 0 }))) } })
 const enPlanes = (planes: Plan[], desde: number) => !desde ? 'Todos' : desde === planes.length - 1 ? `Solo ${planes[desde].nombre || `plan ${desde + 1}`}` : `Desde ${planes[desde].nombre || `plan ${desde + 1}`}`
 const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 
@@ -70,7 +72,7 @@ export default function CostosEstimacion({ proyectoId, onPoner, onCerrar }: { pr
   const [supuestos, setSupuestos] = useState<string[]>([])
   const [error, setError] = useState('')
   const [ocupado, setOcupado] = useState<null | 'ia' | 'planes' | 'guardar' | 'tarifas'>(null)
-  const vacio = (t: Tarifas): Datos => ({ partidas: [], gastos: conAgentico([]), planes: [], administrativos: t.administrativos, imprevistos: t.imprevistos, ganancia: t.ganancia, iva: t.iva })
+  const vacio = (t: Tarifas): Datos => ({ partidas: [], gastos: conAgentico([]), planes: [], administrativos: t.administrativos, imprevistos: t.imprevistos, comision: t.comision, ganancia: t.ganancia, iva: t.iva })
   const sucio = !!r && !!d && JSON.stringify(d) !== JSON.stringify(r.datos ?? vacio(r.tarifas))
   const editable = (t: Tarifas): Tarifas => t.roles.length ? { ...t, roles: t.roles.map(x => ({ nombre: x.nombre, tarifa: x.tarifa, antes: x.nombre })) } : { ...t, roles: [{ nombre: '', tarifa: 0 }] }
   const tarSucio = !!r && !!tar && JSON.stringify(tar) !== JSON.stringify(editable(r.tarifas))
@@ -119,7 +121,7 @@ export default function CostosEstimacion({ proyectoId, onPoner, onCerrar }: { pr
   const guardar = () => correr('guardar', async () => { if (tarSucio && !window.confirm('Cambiaste las tarifas y no las has guardado. ¿Seguir y descartar esos cambios?')) return; const x = completar(await put<Res>(url, { datos: d, version: r?.version ?? 0 })); setR(x); const n = x.datos ?? d!; setD(n); onPoner(seccionHtml(n)); onCerrar() })
   const guardarTarifas = () => correr('tarifas', async () => {
     const t = await put<Tarifas>('/api/proyectos/tarifas-costo', tar)
-    setR(q => q && ({ ...q, tarifas: t })); setD(q => q && ({ ...q, partidas: conRoles(q.partidas, tar?.roles ?? []) })); setTar(editable(t)); setTab('proyecto'); if (!r?.datos && !d?.partidas.length) setD(q => q && ({ ...q, administrativos: t.administrativos, imprevistos: t.imprevistos, ganancia: t.ganancia, iva: t.iva }))
+    setR(q => q && ({ ...q, tarifas: t })); setD(q => q && ({ ...q, partidas: conRoles(q.partidas, tar?.roles ?? []) })); setTar(editable(t)); setTab('proyecto'); if (!r?.datos && !d?.partidas.length) setD(q => q && ({ ...q, administrativos: t.administrativos, imprevistos: t.imprevistos, comision: t.comision, ganancia: t.ganancia, iva: t.iva }))
   })
   const quitar = (f: () => void, t: string) => <button type="button" onClick={f} aria-label={t} title={t} className="p-1.5 rounded-md text-[#7f8a9c] hover:text-red-300 hover:bg-white/10"><Trash2 size={13} /></button>
 
@@ -165,8 +167,8 @@ export default function CostosEstimacion({ proyectoId, onPoner, onCerrar }: { pr
             </section>
             <section className="rounded-xl p-4 space-y-2" style={vidrio}>
               <h3 className="text-[12px] font-semibold text-gray-200">Gastos administrativos y otros porcentajes</h3>
-              <p className="text-[12px] text-[#a5afc0]">Los gastos administrativos son los de la empresa que no son de un solo proyecto: arriendo, contabilidad, internet, licencias. Escribe qué porcentaje se suma al costo de cada proyecto para cubrirlos.</p>
-              <div className="grid sm:grid-cols-2 gap-3">{PORC.map(([k, t]) => <label key={k} className="text-[12px] text-gray-300 space-y-1"><span className="block">{t} (%)</span><Numero etiqueta={t} valor={tar[k]} max={500} onCambio={n => setTar(q => q && ({ ...q, [k]: n }))} /></label>)}</div>
+              <p className="text-[12px] text-[#a5afc0]">Los gastos administrativos son los de la empresa que no son de un solo proyecto: arriendo, contabilidad, internet, licencias. Escribe qué porcentaje se suma al costo de cada proyecto para cubrirlos. La comisión es el porcentaje del ingreso, sin IVA, que se paga a quien vende.</p>
+              <div className="grid sm:grid-cols-2 gap-3">{PORC.map(([k, t]) => <label key={k} className="text-[12px] text-gray-300 space-y-1"><span className="block">{t} (%)</span><Numero etiqueta={t} valor={tar[k]} max={k === 'comision' ? 90 : 500} onCambio={n => setTar(q => q && ({ ...q, [k]: n }))} /></label>)}</div>
             </section>
             <div className="flex gap-2 pt-1">
               <button onClick={() => { if (r) setTar(editable(r.tarifas)); setTab('proyecto'); setError('') }} className={boton}>Cancelar</button><span className="flex-1" />
@@ -225,20 +227,20 @@ export default function CostosEstimacion({ proyectoId, onPoner, onCerrar }: { pr
               <button onClick={() => setD({ ...d, gastos: [...d.gastos, { concepto: '', valor: 0, desde: 0 }] })} className={`${boton} mt-1`}><Plus size={13} /> Agregar gasto</button>
             </section>
             <section className={`grid gap-6 rounded-xl p-4 ${d.planes.length ? '' : 'sm:grid-cols-2'}`} style={vidrio}>
-              <div className={d.planes.length ? 'grid sm:grid-cols-3 gap-x-6 gap-y-2' : 'space-y-2'}>{PORC.filter(([k]) => k !== 'ganancia' || !d.planes.length).map(([k, t]) => <label key={k} className="flex items-center gap-2 text-[12px] text-gray-300"><span className="flex-1">{t} (%)</span><span className="w-24"><Numero etiqueta={t} valor={d[k]} max={500} onCambio={n => setD(q => q && ({ ...q, [k]: n }))} /></span></label>)}
-                {!d.administrativos && r.tarifas.administrativos > 0 && <p className="text-[12px] text-amber-200 sm:col-span-full">Este proyecto no suma gastos administrativos. <button onClick={() => setD({ ...d, administrativos: r.tarifas.administrativos })} className="underline">Usar el {nro(r.tarifas.administrativos)} % de la empresa</button></p>}</div>
+              <div className={d.planes.length ? 'grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2' : 'space-y-2'}>{PORC.filter(([k]) => k !== 'ganancia' || !d.planes.length).map(([k, t]) => <label key={k} className={`text-[12px] text-gray-300 ${d.planes.length ? 'flex flex-col justify-end gap-1' : 'flex items-center gap-2'}`}><span className={d.planes.length ? '' : 'flex-1'}>{t} (%)</span><span className={d.planes.length ? '' : 'w-24'}><Numero etiqueta={t} valor={d[k]} max={k === 'comision' ? 90 : 500} onCambio={n => setD(q => q && ({ ...q, [k]: n }))} /></span></label>)}
+                {!d.administrativos && r.tarifas.administrativos > 0 && <p className="text-[12px] text-amber-200 col-span-full">Este proyecto no suma gastos administrativos. <button onClick={() => setD({ ...d, administrativos: r.tarifas.administrativos })} className="underline">Usar el {nro(r.tarifas.administrativos)} % de la empresa</button></p>}</div>
               {d.planes.length > 0 ? (
                 <div className="overflow-x-auto"><table className="w-full text-[12px] text-gray-300 tabular-nums" style={{ minWidth: 200 + d.planes.length * 110 }}>
                   <thead><tr className="text-[11px] text-[#a5afc0]"><th className="font-normal text-left pb-1.5">Resultado por plan</th>{d.planes.map((p, i) => <th key={i} className="font-normal text-right pb-1.5 pl-3">{p.nombre || `Plan ${i + 1}`}</th>)}</tr></thead>
-                  <tbody>{([['Ingreso (sin IVA)', 'precio', 1], ['Trabajo', 'mano'], ['Gastos del proyecto', 'gastos'], ['Gastos administrativos', 'administrativos'], ['Imprevistos', 'imprevistos'], ['Costo total', 'costo', 1]] as const).map(([t, k, f]) => <tr key={k} className={f ? 'font-semibold text-white' : ''}><td className="py-0.5">{t}</td>{porPlan.map((x, i) => <td key={i} className="py-0.5 pl-3 text-right">{pesos(x[k])}{k === 'mano' && <span className="text-[#a5afc0]"> · {nro(x.horas)} h</span>}</td>)}</tr>)}
+                  <tbody>{([['Ingreso (sin IVA)', 'precio', 1], ['Trabajo', 'mano'], ['Gastos del proyecto', 'gastos'], ['Gastos administrativos', 'administrativos'], ['Imprevistos', 'imprevistos'], ['Comisión sobre el ingreso', 'comision'], ['Costo total', 'costo', 1]] as const).map(([t, k, f]) => <tr key={k} className={f ? 'font-semibold text-white' : ''}><td className="py-0.5">{t}</td>{porPlan.map((x, i) => <td key={i} className="py-0.5 pl-3 text-right">{pesos(x[k])}{k === 'mano' && <span className="text-[#a5afc0]"> · {nro(x.horas)} h</span>}</td>)}</tr>)}
                     {([['Utilidad', x => (x.ganancia < 0 ? '-' : '') + pesos(Math.abs(x.ganancia))], ['Margen sobre el ingreso', x => x.precio ? `${nro(x.ganancia / x.precio * 100)} %` : '—']] as [string, (x: ReturnType<typeof calcular>) => string][]).map(([t, v], j) => <tr key={t} className="font-semibold" style={j ? undefined : { borderTop: '1px solid rgba(255,255,255,0.12)' }}><td className="py-1 text-white">{t}</td>{porPlan.map((x, i) => <td key={i} className={`py-1 pl-3 text-right ${x.ganancia < 0 ? 'text-red-300' : 'text-emerald-300'}`}>{v(x)}</td>)}</tr>)}</tbody>
                 </table>
                   {porPlan.some((x, i) => d.planes[i].precio > 0 && x.ganancia < 0) && <p className="text-[12px] text-red-300 mt-2">Hay un plan que se vende por menos de lo que cuesta.</p>}</div>
               ) : <dl className="text-[12px] text-gray-300 space-y-1 tabular-nums">
-                {([[`Trabajo (${nro(c.horas)} h)`, c.mano], ['Gastos del proyecto', c.gastos], ['Gastos administrativos', c.administrativos], ['Imprevistos', c.imprevistos], ['Costo para la empresa', c.costo, 1], ['Ganancia', c.ganancia], ['Precio al cliente', c.precio, 1], ['IVA', c.iva], ['Total con IVA', c.total, 1]] as [string, number, number?][]).map(([t, v, f]) => <div key={t} className={`flex gap-2 ${f ? 'font-semibold text-white' : ''}`}><dt className="flex-1">{t}</dt><dd>{pesos(v)}</dd></div>)}
+                {([[`Trabajo (${nro(c.horas)} h)`, c.mano], ['Gastos del proyecto', c.gastos], ['Gastos administrativos', c.administrativos], ['Imprevistos', c.imprevistos], ['Comisión', c.comision], ['Costo para la empresa', c.costo, 1], ['Ganancia', c.ganancia], ['Precio al cliente', c.precio, 1], ['IVA', c.iva], ['Total con IVA', c.total, 1]] as [string, number, number?][]).map(([t, v, f]) => <div key={t} className={`flex gap-2 ${f ? 'font-semibold text-white' : ''}`}><dt className="flex-1">{t}</dt><dd>{pesos(v)}</dd></div>)}
               </dl>}
             </section>
-            <p className="text-[12px] text-[#94a3b8]">Al documento pasan las horas y el precio{d.planes.length > 0 ? ' de cada plan' : ''}. Las tarifas, el costo, los gastos administrativos y la {d.planes.length > 0 ? 'utilidad' : 'ganancia'} se quedan en esta ventana.{r.version > 0 && r.por ? ` Última versión guardada: ${r.version}, por ${r.por}.` : ''}</p>
+            <p className="text-[12px] text-[#94a3b8]">Al documento pasan las horas y el precio{d.planes.length > 0 ? ' de cada plan' : ''}. Las tarifas, el costo, los gastos administrativos, la comisión y la {d.planes.length > 0 ? 'utilidad' : 'ganancia'} se quedan en esta ventana.{r.version > 0 && r.por ? ` Última versión guardada: ${r.version}, por ${r.por}.` : ''}</p>
             <div className="flex gap-2">
               <button onClick={cerrar} className={boton}>Cancelar</button><span className="flex-1" />
               <button onClick={() => void guardar()} disabled={!!ocupado || !c.horas || sinTarifa > 0 || !planesListos} className={naranja} style={{ background: '#f26b1d' }}>{ocupado === 'guardar' && <Loader2 size={13} className="animate-spin" />}Guardar y poner en el documento</button>
