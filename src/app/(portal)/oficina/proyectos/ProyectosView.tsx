@@ -16,6 +16,7 @@ import PanelBuscar from './PanelBuscar'
 import PanelAuto from './PanelAuto'
 import PanelEjecucion from './PanelEjecucion'
 import VistaFase from './VistaFase'
+import ListaSesiones from './ListaSesiones'
 import PanelArtefactos from './PanelArtefactos'
 import PanelCatalogo from './PanelCatalogo'
 import PanelMetricas from './PanelMetricas'
@@ -392,9 +393,9 @@ export default function ProyectosView({ initialProyectoId, initialArtefacto, abr
                       {f.estado !== 'ACTUAL' && <span className="text-[9px] px-1.5 py-px rounded-full flex-shrink-0" style={{ background: 'rgba(255,255,255,0.06)', color: col }}>{est}</span>}
                     </>)
                 })()}
-                <button onClick={() => setVista('asistente')} title="Asistente: las sesiones de IA del proyecto" aria-label="Asistente" aria-pressed={vista === 'asistente'} className="flex items-center justify-center w-5 h-5 rounded-md flex-shrink-0 transition-colors"
-                  style={vista === 'asistente' ? { background: 'rgba(99,102,241,0.25)', border: '1px solid rgba(99,102,241,0.5)', color: '#fff' } : { background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)', color: '#9ca3af' }}>
-                  <MessageSquare size={10} /></button>
+                <button onClick={() => { setNueva(false); setVista('sesiones') }} title="Todas las sesiones de IA del proyecto" aria-pressed={vista === 'sesiones' || vista === 'asistente'} className="flex items-center gap-1 h-5 px-1.5 rounded-md flex-shrink-0 text-[10px] transition-colors hover:text-white"
+                  style={vista === 'sesiones' || vista === 'asistente' ? { background: 'rgba(99,102,241,0.25)', border: '1px solid rgba(99,102,241,0.5)', color: '#fff' } : { background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)', color: '#9ca3af' }}>
+                  <MessageSquare size={10} /> Sesiones{det?.sesiones.length ? ` (${det.sesiones.length})` : ''}</button>
                 <span className="flex-1" />
               </div>
               {/* Una pestaña por fase: el asistente (sesiones de IA) y las 14 fases del proyecto */}
@@ -416,17 +417,6 @@ export default function ProyectosView({ initialProyectoId, initialArtefacto, abr
                     </span>)
                 })}
               </div>
-              {vista === 'asistente' && (det?.sesiones.length ?? 0) > 1 && <div className="flex items-center gap-1.5 px-4 py-2 overflow-x-auto">
-                {cargandoDet && !det && <Loader2 size={13} className="animate-spin text-[#7f8a9c]" />}
-                {det?.sesiones.map(s => (
-                  <button key={s.id} onClick={() => { setSid(s.id); setNueva(false) }} title={`${s.rol ? `${fasesRes?.fases?.find(f => f.clave === s.faseClave)?.sesiones?.find(r => r.clave === s.rol)?.titulo ?? s.rol} · ` : ''}${ETIQUETA_TIPO[s.tipo as TipoSesion] ?? s.tipo} · ${s.creadaPorNombre} · ${s.mensajes} mensajes`}
-                    className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] flex-shrink-0 max-w-[200px] transition-colors"
-                    style={s.id === sid ? { background: 'rgba(99,102,241,0.22)', border: '1px solid rgba(99,102,241,0.45)', color: '#fff' } : { background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)', color: '#9ca3af', opacity: s.estado === 'ACTIVA' ? 1 : 0.65 }}>
-                    <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: COLOR_TIPO[s.tipo] ?? '#94a3b8' }} />
-                    {s.faseClave && <span className="text-[9px] opacity-60 flex-shrink-0">{fasesRes?.fases?.find(f => f.clave === s.faseClave)?.numero}</span>}<span className="truncate">{s.titulo}</span>
-                    {s.privada && <Lock size={9} className="text-amber-400 flex-shrink-0" />}
-                  </button>))}
-              </div>}
 
               {vista === 'asistente' && nueva && (
                 <div className="mx-4 mb-3 rounded-xl p-3 space-y-2" style={{ background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.08)' }}>
@@ -484,6 +474,10 @@ export default function ProyectosView({ initialProyectoId, initialArtefacto, abr
             })()}
 
             {vista === '' && <div className="flex-1 flex items-center justify-center text-[#7f8a9c]"><Loader2 size={18} className="animate-spin" /></div>}
+
+            {vista === 'sesiones' && <div className="flex-1 min-h-0">{det
+              ? <ListaSesiones sesiones={det.sesiones} fases={fasesRes?.fases ?? []} faseActual={fasesRes?.faseActual} onAbrir={x => { setSid(x.id); setVista('asistente') }} onNueva={() => { setNueva(true); setVista('asistente') }} />
+              : <div className="h-full flex items-center justify-center text-[#7f8a9c]"><Loader2 size={18} className="animate-spin" /></div>}</div>}
 
             {vista === 'asistente' && <div className="flex-1 min-h-0">
               {det && sesion && det.yo && (

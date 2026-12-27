@@ -247,7 +247,7 @@ export default function VistaFase({ onIniciarActividad, onNuevaGeneral, creandoG
             </div>
             <div>
               <p className="text-[10px] uppercase tracking-wide text-[#7f8a9c] mb-1.5">Sesiones de la fase</p>
-              <SesionesDeFase fase={fase} sesiones={sesiones} creandoRol={creandoRol} onIniciarRol={onIniciarSesion} onAbrir={x => { onElegirSesion?.(x.id); if (x.rol) { setFaseSid(x.id); setPanelModo('fase') } else { setGeneralSid(x.id); setPanelModo('general') } }} />
+              <SesionesDeFase fase={fase} sesiones={sesiones} creandoRol={creandoRol} onIniciarRol={onIniciarSesion} onAbrir={x => { if (x.estado !== 'ACTIVA') { onAbrirSesion(x.id); return } onElegirSesion?.(x.id); if (x.rol) { setFaseSid(x.id); setPanelModo('fase') } else { setGeneralSid(x.id); setPanelModo('general') } }} />
             </div>
           </div>
         </Seccion>
