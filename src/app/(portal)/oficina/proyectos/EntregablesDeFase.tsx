@@ -86,7 +86,7 @@ export default function EntregablesDeFase({ proyectoId, fase, editable, onCambio
       {reunionAbierta && <ReunionPopup id={reunionAbierta} onCerrar={() => setReunionAbierta(null)} />}
       {lista.map(r => {
         // Cada entregable se abre donde se trabaja: la ficha, el lead o el artefacto
-        const abrir = r.tipo.startsWith('ficha') ? onAbrirFicha : r.tipo === 'lead_registrado' ? onAbrirLead : r.artefacto && onAbrirArtefacto ? () => onAbrirArtefacto(r.artefacto as TabKey) : undefined
+        const abrir = r.tipo.startsWith('ficha') ? onAbrirFicha : r.tipo === 'lead_registrado' ? onAbrirLead : r.tipo === 'video_demo' ? () => window.dispatchEvent(new Event('abrir-video-demo')) : r.artefacto && onAbrirArtefacto ? () => onAbrirArtefacto(r.artefacto as TabKey) : undefined
         // Un entregable automático solo muestra su título (el detalle va en el globo al pasar el cursor, y al pulsarlo se abre donde se trabaja); lo manual conserva su evidencia y sus botones
         const compacto = !embebido && !r.manual && r.tipo !== 'documento_fase'
         return (

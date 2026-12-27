@@ -1,12 +1,13 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Sparkles, Play, MessageSquare, Check, Loader2, Undo2, CalendarDays, CheckCircle2, FileText, MoreVertical, CircleDashed, Lock, Trash2 } from 'lucide-react'
 import AsignarReunion from './AsignarReunion'
 import ReunionPopup from './ReunionPopup'
 import EntregablesDeFase from './EntregablesDeFase'
 import ActividadPopup from './ActividadPopup'
 import ProbadorVisual from './ProbadorVisual'
+import VideoDemo from './VideoDemo'
 import { post, type FaseVista, type FaseActividadVista, type SesionRes } from './api'
 
 // Las actividades de la fase: el trabajo que se hace como tareas del Backlog. Van bajo los entregables.
@@ -37,6 +38,12 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
   const [elegirBorrar, setElegirBorrar] = useState(false)
   const [reunionDe, setReunionDe] = useState<FaseActividadVista | null>(null)
   const [popup, setPopup] = useState<string | null>(null)
+  const [video, setVideo] = useState(false)
+  useEffect(() => {
+    const abrir = () => { setPopup(null); setVideo(true) }
+    window.addEventListener('abrir-video-demo', abrir)
+    return () => window.removeEventListener('abrir-video-demo', abrir)
+  }, [])
   const [probador, setProbador] = useState(false)
   // Pulsar la tarjeta (no sus botones ni su menú) abre el popup de la actividad
   const abrirDesdeCard = (k: string) => (e: React.MouseEvent) => { if ((e.target as HTMLElement).closest('button, a')) return; setPopup(k) }
@@ -177,7 +184,8 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
             </div>)
         }
         const esSiguiente = a.clave === siguiente
-        const conIA = abierta && !investigar && !!onIniciar
+        const esVideo = fase.requeridos?.some(q => q.clave === a.entregable?.clave && q.tipo === 'video_demo')
+        const conIA = abierta && !investigar && !!onIniciar && !esVideo
         const conReunion = (abierta || reunionSinRegistrar) && editable && /reunion/i.test(a.entregable?.clave ?? '')
         const aviso = porAceptar ? 'Por aceptar' : ['IN_PROGRESS', 'FAILED', 'BLOCKED', 'CANCELLED'].includes(a.status ?? '') ? ESTADO_TAREA[a.status ?? ''] : !a.creada ? 'Aún no creada' : null
         const opcion = 'flex items-center gap-1.5 text-[11px] px-3 py-1.5 w-full text-gray-200 hover:bg-white/10 disabled:opacity-50'
@@ -193,6 +201,9 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
               {aviso && chip(aviso, porAceptar ? 'sigue' : a.status === 'FAILED' ? 'mal' : 'gris')}
               {(fase.requeridos?.some(q => q.clave === a.entregable?.clave && q.tipo === 'probador') || /probador visual/i.test(a.titulo)) && (
                 <button onClick={e => { e.stopPropagation(); setProbador(true) }} title="Abrir el probador visual de la demo" className="text-[10px] leading-4 px-2 py-0.5 rounded-md flex-shrink-0" style={{ background: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.4)', color: '#fed7aa', fontWeight: 500 }}>Probar</button>
+              )}
+              {esVideo && a.creada && (
+                <button onClick={e => { e.stopPropagation(); setVideo(true) }} title="Crear, ver y descargar el video de la demo" className="text-[10px] leading-4 px-2 py-0.5 rounded-md flex-shrink-0" style={{ background: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.4)', color: '#fed7aa', fontWeight: 500 }}>Video</button>
               )}
               {esSiguiente && conIA && (
                 <button disabled={ocup} onClick={e => { e.stopPropagation(); trabajar() }} title={sesion ? 'Abrir la sesión de IA' : 'Iniciar con IA'} className="text-[10px] leading-4 px-2 py-0.5 rounded-md flex-shrink-0 disabled:opacity-50" style={{ background: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.4)', color: '#fed7aa', fontWeight: 500 }}>{sesion ? 'Abrir' : 'Iniciar'}</button>)}
@@ -227,7 +238,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
         const reunionSinRegistrar = hecha && !!a.entregable && !a.entregable.ok && /reunion/i.test(a.entregable.clave ?? '')
         return (
           <ActividadPopup a={a} fase={fase} proyectoId={proyectoId} sesiones={sesiones} editable={editable} ocupada={ocupada === a.clave}
-            conSesionIA={!investigar && !!onIniciar} conInvestigar={investigar}
+            conSesionIA={!investigar && !!onIniciar && !fase.requeridos?.some(q => q.clave === a.entregable?.clave && q.tipo === 'video_demo')} conInvestigar={investigar}
             conReunion={(abierta || reunionSinRegistrar) && editable && /reunion/i.test(a.entregable?.clave ?? '')}
             onCerrar={() => setPopup(null)} onAbrirSesion={id => { setPopup(null); onAbrirSesion?.(id) }}
             onIniciar={() => { setPopup(null); void iniciar(a) }}
@@ -238,6 +249,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
             onCambio={() => onCambio?.()} onAbrirArtefacto={onAbrirArtefacto} onAbrirFicha={onAbrirFicha} onAbrirLead={onAbrirLead} />)
       })()}
       {error && <p className="text-[11px] text-red-300">{error}</p>}
+      {video && <VideoDemo proyectoId={proyectoId} editable={editable} onCerrar={() => { setVideo(false); onCambio?.() }} />}
       {probador && <ProbadorVisual proyectoId={proyectoId} onCerrar={() => { setProbador(false); onCambio?.() }} />}
       {reunionAbierta && <ReunionPopup id={reunionAbierta} onCerrar={() => setReunionAbierta(null)} />}
       {reunionDe && <AsignarReunion proyectoId={proyectoId} faseClave={fase.clave} tituloSugerido={`${(reunionDe.entregable?.titulo ?? 'Reunión').replace(/ agendada$/i, '')} · ${fase.nombre}`.slice(0, 120)} onCerrar={() => setReunionDe(null)} onListo={async (_t, rid) => {

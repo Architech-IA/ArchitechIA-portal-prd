@@ -29,13 +29,13 @@ const ACCION_HISTORIAL: Record<string, string> = {
 const APROBADOR: Record<string, string> = { COMERCIAL: 'Responsable comercial', LIDER_PREVENTA: 'Líder de preventa', LIDER_TECNICO: 'Líder técnico', DIRECCION: 'Dirección', LIDER_PROYECTO: 'Líder de proyecto', CLIENTE: 'El cliente', DUENO: 'Dueño de la iniciativa' }
 const VERIF: Record<string, string> = {
   reunion_lead: 'Reunión registrada en el lead', documento: 'Documento (PRD, diseño o plan)', arquitectura: 'Diagrama de arquitectura',
-  propuesta: 'Propuesta del lead', tareas: 'Tareas del backlog', despliegue: 'URL de despliegue registrada', manual: 'Archivo o enlace que aporta una persona', documento_fase: 'Documento que se escribe en el portal',
+  propuesta: 'Propuesta del lead', tareas: 'Tareas del backlog', despliegue: 'URL de despliegue registrada', video_demo: 'Video de la demo creado en el portal', manual: 'Archivo o enlace que aporta una persona', documento_fase: 'Documento que se escribe en el portal',
   lead_registrado: 'Lead registrado en el módulo de leads', ficha_cliente: 'Ficha del cliente completa', ficha_contacto: 'Persona identificada en la ficha del cliente',
 }
 const DOC: Record<string, string> = { prd: 'PRD', diseno: 'Diseño técnico', plan: 'Plan de ejecución' }
 const ESTADO_PROP: Record<string, string> = { DRAFT: 'Borrador', SENT: 'Enviada', UNDER_REVIEW: 'En revisión', ACCEPTED: 'Aceptada', REJECTED: 'Rechazada' }
 const ROL_FICHA: Record<string, string> = { DECISOR: 'Quién decide la compra', REPRESENTANTE_LEGAL: 'Representante legal', FIRMANTE: 'Quién firma la aceptación y el cierre' }
-const AUTO_FORMATO: Record<string, string> = { lead_registrado: 'registro', ficha_cliente: 'ficha', ficha_contacto: 'ficha', nota_lead: 'nota', reunion_lead: 'registro', documento: 'portal', documento_fase: 'doc', arquitectura: 'diagrama', propuesta: 'propuesta', tareas: 'backlog', despliegue: 'url' }
+const AUTO_FORMATO: Record<string, string> = { lead_registrado: 'registro', ficha_cliente: 'ficha', ficha_contacto: 'ficha', nota_lead: 'nota', reunion_lead: 'registro', documento: 'portal', documento_fase: 'doc', arquitectura: 'diagrama', propuesta: 'propuesta', tareas: 'backlog', despliegue: 'url', video_demo: 'video' }
 const copia = <T,>(x: T): T => JSON.parse(JSON.stringify(x))
 const claveDe = (t: string) => (t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 30) || 'nuevo') + '_' + Math.random().toString(36).slice(2, 5)
 const campo = 'w-full rounded-md px-2 py-1.5 text-[12px] text-gray-200 bg-black/30 border border-white/10 outline-none focus:border-indigo-500/50 disabled:opacity-60 [color-scheme:dark]'
@@ -64,6 +64,7 @@ const GRUPOS_RESULTADO: { titulo: string; items: { v: string; t: string; d: stri
     { v: 'ficha_cliente', t: 'Ficha del cliente', d: 'Datos esenciales o ficha completa' },
     { v: 'ficha_contacto', t: 'Persona en la ficha', d: 'Quién decide, firma o representa' },
     { v: 'despliegue', t: 'URL de despliegue', d: 'La URL de producción registrada' },
+    { v: 'video_demo', t: 'Video de la demo', d: 'Lo crea la IA recorriendo la demo' },
   ] },
 ]
 
