@@ -124,7 +124,7 @@ export default function CostosEstimacion({ proyectoId, onPoner, onCerrar }: { pr
     <div className="fixed inset-0 flex items-center justify-center p-4" style={{ zIndex: 90, background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(20px) saturate(160%)', WebkitBackdropFilter: 'blur(20px) saturate(160%)' }}>
       <div role="dialog" aria-modal="true" aria-label="Costos de la estimación" className="relative w-full max-w-4xl max-h-[92vh] flex flex-col rounded-2xl overflow-hidden" style={{ background: 'linear-gradient(145deg, rgba(30,27,60,0.62), rgba(14,10,28,0.55))', backdropFilter: 'blur(48px) saturate(200%)', WebkitBackdropFilter: 'blur(48px) saturate(200%)', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 0 0 1px rgba(255,255,255,0.06) inset, 0 40px 80px rgba(0,0,0,0.65), 0 0 60px rgba(99,102,241,0.12)', animation: 'liquidModalIn 0.25s cubic-bezier(0.34,1.56,0.64,1) both' }}>
         <div className="absolute top-0 left-0 right-0 h-px" style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.2) 50%, transparent)' }} />
-        <div className="flex flex-wrap items-center gap-3 px-5 py-4 flex-shrink-0" style={{ borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
+        <div className="flex flex-wrap items-center gap-3 px-5 py-4 flex-shrink-0" style={{ background: 'linear-gradient(135deg,rgba(249,115,22,0.12),rgba(234,88,12,0.06),rgba(255,255,255,0.03))', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
           <h2 className="text-[15px] font-semibold text-white">Costos</h2>
           {r?.puedeTarifas && (
             <div className="order-4 sm:order-2 inline-flex flex-wrap p-0.5 rounded-xl" style={vidrio} role="tablist" aria-label="Costos">
@@ -191,7 +191,7 @@ export default function CostosEstimacion({ proyectoId, onPoner, onCerrar }: { pr
               <div className="flex items-center gap-2 mb-2"><h3 className="flex-1 text-[12px] font-semibold text-gray-200">Horas por parte</h3>
                 <button onClick={proponer} disabled={!!ocupado || !roles.length} className={boton}>{ocupado === 'ia' ? <Loader2 size={13} className="animate-spin" /> : <Sparkles size={13} />} {ocupado === 'ia' ? 'Estimando, puede tardar un par de minutos…' : 'Proponer horas con IA'}</button></div>
               <div className="overflow-x-auto"><table className="w-full text-[12px] text-gray-200" style={{ minWidth: d.planes.length > 1 ? 800 : 640 }}>
-                <thead><tr className="text-left text-[11px] text-[#94a3b8]"><th className="font-normal pb-1">Parte</th><th className="font-normal pb-1 w-44">Rol</th>{d.planes.length > 1 && <th className="font-normal pb-1 w-36">Planes</th>}<th className="font-normal pb-1 w-24 text-right">Horas</th><th className="font-normal pb-1 w-32 text-right">Costo</th><th className="w-8" /></tr></thead>
+                <thead><tr className="text-left text-[11px] text-[#94a3b8]"><th className="font-normal pb-1">Parte</th><th className="font-normal pb-1 w-56">Rol</th>{d.planes.length > 1 && <th className="font-normal pb-1 w-36">Planes</th>}<th className="font-normal pb-1 w-24 text-right">Horas</th><th className="font-normal pb-1 w-32 text-right">Costo</th><th className="w-8" /></tr></thead>
                 <tbody>{d.partidas.map((p, i) => (
                   <tr key={i}>
                     <td className="py-0.5 pr-2"><input aria-label={`Parte ${i + 1}`} value={p.parte} maxLength={160} onChange={e => partida(i, { parte: e.target.value })} className={campo} /></td>
