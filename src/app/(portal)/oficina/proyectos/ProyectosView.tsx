@@ -164,7 +164,11 @@ export default function ProyectosView({ initialProyectoId, initialArtefacto, abr
       if (primera && artInicial.current && artInicial.current in TITULO_DE_TAB) { const t = artInicial.current as TabKey; artInicial.current = null; if (t === 'diseno') { const f = r.faseActual ?? 'demo'; setDocAbierto({ fase: f, clave: 'diseno_tecnico', titulo: 'Diseño técnico' }); setVista('doc:' + f + ':diseno_tecnico'); return } setTabArt(t); setHubAbierto(true); setVista('art:' + t) }
       else if (primera) {
         const pedida = faseUrl.current; faseUrl.current = null
-        setVista(pedida && (pedida === 'asistente' || (r.fases ?? []).some(x => x.clave === pedida)) ? pedida : r.iniciado && r.estado === 'EN_CURSO' && r.faseActual ? r.faseActual : 'asistente')
+        // Al recargar con un documento abierto se vuelve a ese documento, no a la fase
+        const [, faseDe, claveDe] = /^doc:([^:]+):(.+)$/.exec(pedida ?? '') ?? [], suFase = (r.fases ?? []).find(x => x.clave === faseDe)
+        const tituloDe = claveDe === 'diseno_tecnico' ? 'Diseño técnico' : suFase?.requeridos?.find(x => x.clave === claveDe)?.titulo ?? suFase?.actividades.items.find(x => x.entregable?.clave === claveDe)?.entregable?.titulo
+        if (pedida && suFase && tituloDe) { setDocAbierto({ fase: faseDe, clave: claveDe, titulo: tituloDe }); setVista(pedida); return }
+        setVista(pedida && (pedida === 'asistente' || pedida === 'sesiones' || (r.fases ?? []).some(x => x.clave === pedida)) ? pedida : r.iniciado && r.estado === 'EN_CURSO' && r.faseActual ? r.faseActual : 'asistente')
       }
     } catch (e) { if (pidRef.current === id) { setError(e instanceof Error ? e.message : 'No se pudieron cargar las fases'); if (primera) setVista('asistente') } }
   }, [])
