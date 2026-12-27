@@ -5,7 +5,8 @@ import { createPortal } from 'react-dom'
 import { X, Check, Loader2 } from 'lucide-react'
 import { api, put, hace } from './api'
 import Miniatura from './MiniaturaLayout'
-import { FONDOS, PALETAS, TIPOGRAFIAS, MOVIMIENTOS, LAYOUTS, INICIAL, codigo, cssFondo, urlFuentes, type Seleccion } from './estilo'
+import FuentesDemo from './FuentesDemo'
+import { FONDOS, PALETAS, TIPOGRAFIAS, MOVIMIENTOS, LAYOUTS, INICIAL, codigo, cssFondo, urlFuentes, caras, fuentesDe, PERSONALIZADA, FUENTES_GOOGLE, type Archivo, type Seleccion } from './estilo'
 
 interface Guardado { existe: boolean; seleccion?: Seleccion; actualizadoPor?: string; updatedAt?: string }
 
@@ -14,13 +15,15 @@ const Fondo = ({ p, capas }: { p: string; capas: number }) => <div className={`$
 export default function EstiloVisual({ proyectoId, onCerrar }: { proyectoId: string; onCerrar: () => void }) {
   const [sel, setSel] = useState<Seleccion>(INICIAL)
   const [info, setInfo] = useState<Guardado | null>(null)
+  const [archivos, setArchivos] = useState<Archivo[]>([])
   const [guardando, setGuardando] = useState(false)
   const [aviso, setAviso] = useState('')
   const [error, setError] = useState('')
   const base = `/api/proyectos/${proyectoId}/estilo`
   useEffect(() => {
     api<Guardado>(base).then(g => { setInfo(g); if (g.seleccion) setSel(g.seleccion) }).catch(e => setError(e instanceof Error ? e.message : 'No se pudo cargar'))
-  }, [base])
+    api<Archivo[]>(`/api/proyectos/${proyectoId}/tipografias`).then(setArchivos).catch(() => setError('No se pudieron cargar las tipografías importadas'))
+  }, [base, proyectoId])
   useEffect(() => {
     const t = (e: KeyboardEvent) => { if (e.key === 'Escape') onCerrar() }
     window.addEventListener('keydown', t); return () => window.removeEventListener('keydown', t)
@@ -29,11 +32,12 @@ export default function EstiloVisual({ proyectoId, onCerrar }: { proyectoId: str
   const cambiar = (c: Partial<Seleccion>) => { setSel(s => ({ ...s, ...c })); setAviso('') }
   const marca = sel.paleta.n === 'Marca del cliente'
   const elegido = LAYOUTS.find(l => l.n === sel.layout?.n)
-  const tip = TIPOGRAFIAS.find(t => t.n === sel.tipografia) ?? TIPOGRAFIAS[0]
+  const tip = fuentesDe(sel)
+  const aMedida = sel.tipografia === PERSONALIZADA
 
   async function guardar() {
     setGuardando(true); setError('')
-    try { setInfo(await put<Guardado>(base, { seleccion: sel, codigo: codigo(sel) })); setAviso('Guardado. Las sesiones de este proyecto ya lo usan.') }
+    try { setInfo(await put<Guardado>(base, { seleccion: sel, codigo: codigo(sel, archivos) })); setAviso('Guardado. Las sesiones de este proyecto ya lo usan.') }
     catch (e) { setError(e instanceof Error ? e.message : 'No se pudo guardar') } finally { setGuardando(false) }
   }
 
@@ -44,7 +48,8 @@ export default function EstiloVisual({ proyectoId, onCerrar }: { proyectoId: str
 
   return createPortal(
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(20px)' }} onClick={e => { if (e.target === e.currentTarget) onCerrar() }}>
-      <link rel="stylesheet" href={urlFuentes(TIPOGRAFIAS.flatMap(t => [t.titulo, t.cuerpo]))} />
+      <link rel="stylesheet" href={urlFuentes([...new Set([...TIPOGRAFIAS.flatMap(t => [t.titulo, t.cuerpo]), ...Object.values(tip).filter(f => FUENTES_GOOGLE.includes(f))])])} />
+      {archivos.length > 0 && <style>{caras(archivos, '/api/publico/fuentes/')}</style>}
       <style>{codigo(sel).replace(/@import[^\n]*\n/, '').replace(/:root\{/, '.ev-vista{').replace(/\nbody\{/, '\n.ev-vista{').replace(/h1,h2,h3\{/, '.ev-vista h3{')
         + FONDOS.map((f, i) => cssFondo(f, sel.paleta, `ev${i}`).css).join('\n')}</style>
       <div role="dialog" aria-label="Estilo visual de la demo" className="w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden" style={{ background: 'rgba(15,23,42,0.72)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 24, backdropFilter: 'blur(40px) saturate(180%)', boxShadow: '0 8px 64px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.08)' }}>
@@ -89,7 +94,9 @@ export default function EstiloVisual({ proyectoId, onCerrar }: { proyectoId: str
                   <button onClick={() => cambiar({ paleta: { ...sel.paleta, oscuro: !sel.paleta.oscuro, texto: sel.paleta.oscuro ? '#0f172a' : '#f1f5f9' } })} className="underline text-indigo-300">Texto {sel.paleta.oscuro ? 'claro' : 'oscuro'} (cambiar)</button>
                 </div>)}</div>
             <div><p className={titulo}>Tipografía</p>
-              <div className="flex flex-wrap gap-1.5">{TIPOGRAFIAS.map(t => <button key={t.n} onClick={() => cambiar({ tipografia: t.n })} className={chipCls} style={{ ...chip(sel.tipografia === t.n), fontFamily: `'${t.titulo}'` }}>{t.n}</button>)}</div></div>
+              <div className="flex flex-wrap gap-1.5">{TIPOGRAFIAS.map(t => <button key={t.n} onClick={() => cambiar({ tipografia: t.n })} className={chipCls} style={{ ...chip(sel.tipografia === t.n), fontFamily: `'${t.titulo}'` }}>{t.n}</button>)}
+                <button onClick={() => cambiar({ tipografia: PERSONALIZADA, fuentes: sel.fuentes ?? tip })} aria-pressed={aMedida} className={chipCls} style={chip(aMedida)}>{PERSONALIZADA}</button></div>
+              {aMedida && <FuentesDemo proyectoId={proyectoId} fuentes={tip} archivos={archivos} onFuentes={fuentes => cambiar({ fuentes })} onArchivos={setArchivos} />}</div>
             <div><p className={titulo}>Movimiento</p>
               <div className="flex flex-wrap gap-1.5">{MOVIMIENTOS.map(m => <button key={m} onClick={() => cambiar({ movimiento: m })} className={chipCls} style={chip(sel.movimiento === m)}>{m}</button>)}</div></div>
           </div>
@@ -106,7 +113,7 @@ export default function EstiloVisual({ proyectoId, onCerrar }: { proyectoId: str
                 <h3 className="text-[28px] mt-6 mb-1">Resumen del mes</h3>
                 <p className="text-[13px] opacity-85">42 pendientes vencen en los próximos 15 días.</p>
                 <div className="grid grid-cols-3 gap-2.5 my-5">{[['Pendientes', '42'], ['En gestión', '18'], ['Cerrados', '67%']].map(([n, v]) => (
-                  <div key={n} style={tarjeta}><p className="text-[12px]">{n}</p><p className="text-[24px]" style={{ fontFamily: `'${tip.titulo}'` }}>{v}</p></div>))}</div>
+                  <div key={n} style={tarjeta}><p className="text-[12px]">{n}</p><p className="text-[24px]" style={{ fontFamily: `'${tip.cifras}'`, fontVariantNumeric: 'tabular-nums' }}>{v}</p></div>))}</div>
                 <span className="inline-block text-[13px] font-medium px-4 py-2 rounded-lg" style={{ background: 'var(--color-1)', color: '#fff' }}>Acción principal</span>
               </div>
             </div>

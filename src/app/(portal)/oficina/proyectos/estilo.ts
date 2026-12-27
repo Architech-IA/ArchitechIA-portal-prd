@@ -2,7 +2,11 @@
 export interface Paleta { n: string; fondo: string; texto: string; oscuro: boolean; colores: [string, string, string] }
 /** `d` es la descripción que recibe la IA; `zonas` dibuja la miniatura (x, y, ancho, alto en una pantalla de 100x64). */
 export interface Layout { n: string; d: string; uso: string; zonas: [number, number, number, number, ('menu' | 'barra' | 'contenido')][] }
-export interface Seleccion { fondo: string; paleta: Paleta; tipografia: string; movimiento: string; layout?: { n: string; d: string } }
+export interface Seleccion { fondo: string; paleta: Paleta; tipografia: string; movimiento: string; layout?: { n: string; d: string }; fuentes?: Fuentes }
+/** Familias elegidas en «Personalizada». */
+export interface Fuentes { titulo: string; cuerpo: string; cifras: string }
+/** Archivo de una tipografía importada; se sirve en una dirección pública. */
+export interface Archivo { id: string; familia: string; peso: string; cursiva: boolean; formato: string; archivo: string }
 
 export const LAYOUTS: Layout[] = [
   { n: 'Menú lateral', uso: 'Sistemas con muchos módulos',
@@ -37,11 +41,21 @@ export const TIPOGRAFIAS = [
   { n: 'Amable', titulo: 'Sora', cuerpo: 'Manrope' },
   { n: 'Técnica', titulo: 'IBM Plex Mono', cuerpo: 'IBM Plex Sans' },
 ]
+export const PERSONALIZADA = 'Personalizada'
+export const FUENTES_GOOGLE = ['Archivo', 'Barlow', 'Bricolage Grotesque', 'Cormorant Garamond', 'DM Sans', 'EB Garamond', 'Figtree', 'Fira Code', 'Fraunces', 'IBM Plex Mono', 'IBM Plex Sans', 'Inter', 'JetBrains Mono', 'Karla', 'Lato', 'Lexend', 'Libre Baskerville', 'Lora', 'Manrope', 'Merriweather', 'Montserrat', 'Mulish', 'Nunito', 'Nunito Sans', 'Open Sans', 'Oswald', 'Outfit', 'Playfair Display', 'Plus Jakarta Sans', 'Poppins', 'Public Sans', 'Quicksand', 'Raleway', 'Roboto', 'Roboto Mono', 'Roboto Slab', 'Rubik', 'Sora', 'Source Sans 3', 'Source Serif 4', 'Space Grotesk', 'Space Mono', 'Urbanist', 'Work Sans']
+/** Las familias que se usan de verdad, venga el estilo de un atajo o a medida. */
+export function fuentesDe(s: Seleccion): Fuentes {
+  if (s.tipografia === PERSONALIZADA && s.fuentes) return s.fuentes
+  const t = TIPOGRAFIAS.find(x => x.n === s.tipografia) ?? TIPOGRAFIAS[0]
+  return { titulo: t.titulo, cuerpo: t.cuerpo, cifras: t.titulo }
+}
+const SERVIDOR = 'https://portal.architechia.co/api/publico/fuentes/'
+export const caras = (l: Archivo[], base = SERVIDOR) => l.map(a => `@font-face{font-family:'${a.familia}';src:url('${base}${a.id}.${a.formato}') format('${({ ttf: 'truetype', otf: 'opentype' } as Record<string, string>)[a.formato] ?? a.formato}');font-weight:${a.peso};font-style:${a.cursiva ? 'italic' : 'normal'};font-display:swap}`).join('\n')
 export const MOVIMIENTOS = ['Ninguno', 'Sutil', 'Protagonista']
 export const INICIAL: Seleccion = { fondo: 'Blobs', paleta: PALETAS[0], tipografia: 'Moderna', movimiento: 'Sutil' }
 
 export const urlFuentes = (nombres: string[]) =>
-  'https://fonts.googleapis.com/css2?' + nombres.map(n => `family=${n.replace(/ /g, '+')}:wght@400;500`).join('&') + '&display=swap'
+  'https://fonts.googleapis.com/css2?' + nombres.map(n => `family=${n.replace(/ /g, '+')}:wght@400;500;600;700`).join('&') + '&display=swap'
 
 /** CSS y cuántas capas <i> lleva el fondo. `p` es el prefijo de clase, para que las miniaturas no se pisen. */
 export function cssFondo(fondo: string, pal: Paleta, p = 'ev'): { css: string; capas: number } {
@@ -70,14 +84,16 @@ const cssMovimiento = (m: string, p: string) => m === 'Ninguno' ? '' :
   `.${p}-fondo>i{animation:${p}-mv ${m === 'Sutil' ? 7 : 3}s ease-in-out infinite alternate}\n@keyframes ${p}-mv{to{transform:translate(9%,7%) rotate(25deg) scale(1.2)}}\n@media (prefers-reduced-motion:reduce){.${p}-fondo>i{animation:none}}`
 
 /** Todo lo que hace falta para reproducir el estilo en la demo. */
-export function codigo(s: Seleccion): string {
-  const t = TIPOGRAFIAS.find(x => x.n === s.tipografia) ?? TIPOGRAFIAS[0]
+export function codigo(s: Seleccion, archivos: Archivo[] = []): string {
+  const t = fuentesDe(s), familias = [...new Set([t.titulo, t.cuerpo, t.cifras])]
+  const propias = archivos.filter(a => familias.includes(a.familia)), google = familias.filter(f => !propias.some(a => a.familia === f))
   const f = cssFondo(s.fondo, s.paleta)
   const [a, b, c] = s.paleta.colores
-  return `@import url('${urlFuentes([t.titulo, t.cuerpo])}');
-:root{--fondo:${s.paleta.fondo};--texto:${s.paleta.texto};--color-1:${a};--color-2:${b};--color-3:${c};--fuente-titulo:'${t.titulo}',sans-serif;--fuente-cuerpo:'${t.cuerpo}',sans-serif;--tarjeta:${s.paleta.oscuro ? 'rgba(255,255,255,.09)' : 'rgba(255,255,255,.78)'};--borde:${s.paleta.oscuro ? 'rgba(255,255,255,.14)' : 'rgba(0,0,0,.08)'}}
+  return `${google.length ? `@import url('${urlFuentes(google)}');\n` : ''}${propias.length ? caras(propias) + '\n' : ''}:root{--fondo:${s.paleta.fondo};--texto:${s.paleta.texto};--color-1:${a};--color-2:${b};--color-3:${c};--fuente-titulo:'${t.titulo}',sans-serif;--fuente-cuerpo:'${t.cuerpo}',sans-serif;--fuente-cifras:'${t.cifras}',sans-serif;--tarjeta:${s.paleta.oscuro ? 'rgba(255,255,255,.09)' : 'rgba(255,255,255,.78)'};--borde:${s.paleta.oscuro ? 'rgba(255,255,255,.14)' : 'rgba(0,0,0,.08)'}}
 body{background:var(--fondo);color:var(--texto);font-family:var(--fuente-cuerpo)}
 h1,h2,h3{font-family:var(--fuente-titulo)}
+/* Cifras, totales, indicadores y columnas numéricas llevan la clase «cifra» */
+.cifra{font-family:var(--fuente-cifras);font-variant-numeric:tabular-nums}
 ${f.css}
 ${cssMovimiento(s.movimiento, 'ev')}
 /* HTML del fondo, detrás del contenido: <div class="ev-fondo" aria-hidden="true">${'<i></i>'.repeat(f.capas)}</div> */`
