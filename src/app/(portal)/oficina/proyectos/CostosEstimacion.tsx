@@ -8,7 +8,8 @@ import { api, post, put } from './api'
 // Costos de la estimación: horas por parte y rol con las tarifas guardadas de la empresa. El costo y la ganancia se quedan aquí;
 // al documento solo pasan las horas y el precio, porque de él se alimenta la propuesta del cliente.
 
-interface Rol { nombre: string; tarifa: number }
+/** `antes` es el nombre guardado mientras se edita: enlaza el rol con sus horas aunque se le cambie el nombre. */
+interface Rol { nombre: string; tarifa: number; antes?: string }
 interface Tarifas { roles: Rol[]; administrativos: number; imprevistos: number; ganancia: number; iva: number }
 interface Partida { parte: string; rol: string; horas: number; tarifa: number; desde: number }
 interface Gasto { concepto: string; valor: number; desde: number }
@@ -68,7 +69,7 @@ export default function CostosEstimacion({ proyectoId, onPoner, onCerrar }: { pr
   const [ocupado, setOcupado] = useState<null | 'ia' | 'planes' | 'guardar' | 'tarifas'>(null)
   const vacio = (t: Tarifas): Datos => ({ partidas: [], gastos: [], planes: [], administrativos: t.administrativos, imprevistos: t.imprevistos, ganancia: t.ganancia, iva: t.iva })
   const sucio = !!r && !!d && JSON.stringify(d) !== JSON.stringify(r.datos ?? vacio(r.tarifas))
-  const editable = (t: Tarifas): Tarifas => t.roles.length ? t : { ...t, roles: [{ nombre: '', tarifa: 0 }] }
+  const editable = (t: Tarifas): Tarifas => t.roles.length ? { ...t, roles: t.roles.map(x => ({ nombre: x.nombre, tarifa: x.tarifa, antes: x.nombre })) } : { ...t, roles: [{ nombre: '', tarifa: 0 }] }
   const tarSucio = !!r && !!tar && JSON.stringify(tar) !== JSON.stringify(editable(r.tarifas))
 
   useEffect(() => {
@@ -82,6 +83,14 @@ export default function CostosEstimacion({ proyectoId, onPoner, onCerrar }: { pr
   const planesListos = d?.planes.every(p => p.nombre.trim() && p.precio > 0) ?? true
   const roles = r?.tarifas.roles ?? []
   const viejas = d?.partidas.some(p => { const x = roles.find(y => y.nombre === p.rol); return !!x && x.tarifa !== p.tarifa })
+  /** Partes del proyecto con el nombre y la tarifa de esa lista de roles; las que no están en la lista quedan igual. */
+  const conRoles = (ps: Partida[], lista: Rol[]) => ps.map(p => { const x = p.rol ? lista.find(y => (y.antes ?? y.nombre) === p.rol) : undefined; return x ? { ...p, rol: x.nombre, tarifa: x.tarifa } : p })
+  const usarNuevas = () => setD(q => q && ({ ...q, partidas: conRoles(q.partidas, roles) }))
+  // Horas de este proyecto por rol, con las tarifas que se están escribiendo. Salen de las mismas partes de la primera pestaña.
+  const sumar = (ps: Partida[]) => ({ horas: ps.reduce((s, p) => s + p.horas, 0), valor: ps.reduce((s, p) => s + Math.round(p.horas * p.tarifa), 0) })
+  const deRol = (x: Rol) => sumar((d?.partidas ?? []).filter(p => p.rol && p.rol === (x.antes ?? x.nombre)).map(p => ({ ...p, tarifa: x.tarifa })))
+  const totalRoles = sumar(conRoles(d?.partidas ?? [], tar?.roles ?? []))
+  const otras = sumar((d?.partidas ?? []).filter(p => !p.rol || !tar?.roles.some(x => (x.antes ?? x.nombre) === p.rol)))
   const sinTarifa = d?.partidas.filter(p => p.horas > 0 && !p.tarifa).length ?? 0
   const partida = (i: number, x: Partial<Partida>) => setD(q => q && ({ ...q, partidas: q.partidas.map((p, j) => j === i ? { ...p, ...x } : p) }))
   const gasto = (i: number, x: Partial<Gasto>) => setD(q => q && ({ ...q, gastos: q.gastos.map((p, j) => j === i ? { ...p, ...x } : p) }))
@@ -107,7 +116,7 @@ export default function CostosEstimacion({ proyectoId, onPoner, onCerrar }: { pr
   const guardar = () => correr('guardar', async () => { if (tarSucio && !window.confirm('Cambiaste las tarifas y no las has guardado. ¿Seguir y descartar esos cambios?')) return; const x = completar(await put<Res>(url, { datos: d, version: r?.version ?? 0 })); setR(x); const n = x.datos ?? d!; setD(n); onPoner(seccionHtml(n)); onCerrar() })
   const guardarTarifas = () => correr('tarifas', async () => {
     const t = await put<Tarifas>('/api/proyectos/tarifas-costo', tar)
-    setR(q => q && ({ ...q, tarifas: t })); setTar(editable(t)); setTab('proyecto'); if (!r?.datos && !d?.partidas.length) setD(q => q && ({ ...q, administrativos: t.administrativos, imprevistos: t.imprevistos, ganancia: t.ganancia, iva: t.iva }))
+    setR(q => q && ({ ...q, tarifas: t })); setD(q => q && ({ ...q, partidas: conRoles(q.partidas, tar?.roles ?? []) })); setTar(editable(t)); setTab('proyecto'); if (!r?.datos && !d?.partidas.length) setD(q => q && ({ ...q, administrativos: t.administrativos, imprevistos: t.imprevistos, ganancia: t.ganancia, iva: t.iva }))
   })
   const quitar = (f: () => void, t: string) => <button type="button" onClick={f} aria-label={t} title={t} className="p-1.5 rounded-md text-[#7f8a9c] hover:text-red-300 hover:bg-white/10"><Trash2 size={13} /></button>
 
@@ -131,16 +140,24 @@ export default function CostosEstimacion({ proyectoId, onPoner, onCerrar }: { pr
 
         {tab === 'tarifas' && tar && (
           <div className="space-y-4">
-            <p className="text-[12px] text-[#a5afc0]">Se guardan una sola vez para toda la empresa y se aplican a los proyectos nuevos.</p>
+            <p className="text-[12px] text-[#a5afc0]">Se guardan una sola vez para toda la empresa y se aplican a este proyecto y a los nuevos.</p>
             <section className="rounded-xl p-4 space-y-2" style={vidrio}>
             <h3 className="text-[12px] font-semibold text-gray-200">Tarifas por hora</h3>
-            <p className="text-[12px] text-[#a5afc0]">Lo que le cuesta a la empresa una hora de cada rol, en pesos.</p>
+            <p className="text-[12px] text-[#a5afc0]">Lo que le cuesta a la empresa una hora de cada rol, en pesos. Las horas son las de este proyecto: se suman solas desde «Horas por parte».</p>
+            <div className="overflow-x-auto"><div className="space-y-2" style={{ minWidth: 560 }}>
+            <div className="flex items-center gap-2 text-[11px] text-[#a5afc0]"><span className="flex-1">Rol</span><span className="w-32 text-right">Valor por hora</span><span className="w-20 text-right">Horas</span><span className="w-28 text-right">Total</span><span className="w-[25px]" /></div>
             {tar.roles.map((x, i) => (
               <div key={i} className="flex items-center gap-2">
                 <input aria-label={`Rol ${i + 1}`} value={x.nombre} maxLength={60} placeholder="Rol, por ejemplo Desarrollador" onChange={e => setTar({ ...tar, roles: tar.roles.map((y, j) => j === i ? { ...y, nombre: e.target.value } : y) })} className={campo} />
-                <div className="w-40 flex-shrink-0"><Numero etiqueta={`Tarifa por hora del rol ${i + 1}`} valor={x.tarifa} onCambio={n => setTar(q => q && ({ ...q, roles: q.roles.map((y, j) => j === i ? { ...y, tarifa: n } : y) }))} /></div>
+                <div className="w-32 flex-shrink-0"><Numero etiqueta={`Tarifa por hora del rol ${i + 1}`} valor={x.tarifa} onCambio={n => setTar(q => q && ({ ...q, roles: q.roles.map((y, j) => j === i ? { ...y, tarifa: n } : y) }))} /></div>
+                <span className="w-20 flex-shrink-0 text-right text-[12px] text-gray-300 tabular-nums">{nro(deRol(x).horas)}</span>
+                <span className="w-28 flex-shrink-0 text-right text-[12px] text-gray-100 tabular-nums">{pesos(deRol(x).valor)}</span>
                 {quitar(() => setTar({ ...tar, roles: tar.roles.filter((_, j) => j !== i) }), 'Quitar el rol')}
               </div>))}
+            {otras.horas > 0 && <div className="flex items-center gap-2 text-[12px] text-amber-200 tabular-nums"><span className="flex-1">Partes sin un rol de esta lista</span><span className="w-20 text-right">{nro(otras.horas)}</span><span className="w-28 text-right">{pesos(otras.valor)}</span><span className="w-[25px]" /></div>}
+            <div className="flex items-center gap-2 pt-2 text-[12px] font-semibold text-white tabular-nums" style={{ borderTop: '1px solid rgba(255,255,255,0.12)' }}><span className="flex-1">Total de este proyecto</span><span className="w-20 text-right">{nro(totalRoles.horas)}</span><span className="w-28 text-right">{pesos(totalRoles.valor)}</span><span className="w-[25px]" /></div>
+            </div></div>
+            {c && totalRoles.valor !== c.mano && <p className="text-[12px] text-amber-200">{tarSucio ? 'Al guardar las tarifas, «Horas por parte» queda con este mismo total.' : <>«Horas por parte» todavía usa tarifas anteriores ({pesos(c.mano)}). <button onClick={usarNuevas} className="underline">Usar estas tarifas</button></>}</p>}
             <button onClick={() => setTar({ ...tar, roles: [...tar.roles, { nombre: '', tarifa: 0 }] })} className={boton}><Plus size={13} /> Agregar rol</button>
             </section>
             <section className="rounded-xl p-4 space-y-2" style={vidrio}>
@@ -185,9 +202,10 @@ export default function CostosEstimacion({ proyectoId, onPoner, onCerrar }: { pr
                     <td className="py-0.5 text-right tabular-nums">{pesos(p.horas * p.tarifa)}</td>
                     <td>{quitar(() => setD({ ...d, partidas: d.partidas.filter((_, j) => j !== i) }), 'Quitar la parte')}</td>
                   </tr>))}</tbody>
+                {d.partidas.length > 0 && <tfoot><tr className="font-semibold text-white tabular-nums"><td className="pt-2" colSpan={d.planes.length > 1 ? 3 : 2}>Total</td><td className="pt-2 pr-4 text-right">{nro(c.horas)}</td><td className="pt-2 text-right">{pesos(c.mano)}</td><td /></tr></tfoot>}
               </table></div>
               <button onClick={() => setD({ ...d, partidas: [...d.partidas, { parte: '', rol: '', horas: 0, tarifa: 0, desde: 0 }] })} className={`${boton} mt-2`}><Plus size={13} /> Agregar parte</button>
-              {viejas && <p className="text-[12px] text-amber-200 mt-2">Las tarifas cambiaron desde que se guardaron estos costos. <button onClick={() => setD({ ...d, partidas: d.partidas.map(p => ({ ...p, tarifa: roles.find(x => x.nombre === p.rol)?.tarifa ?? p.tarifa })) })} className="underline">Usar las nuevas</button></p>}
+              {viejas && <p className="text-[12px] text-amber-200 mt-2">Las tarifas cambiaron desde que se guardaron estos costos. <button onClick={usarNuevas} className="underline">Usar las nuevas</button></p>}
               {sinTarifa > 0 && <p className="text-[12px] text-amber-200 mt-2">{sinTarifa === 1 ? 'Una parte no tiene' : `${sinTarifa} partes no tienen`} rol con tarifa: no suman al costo.</p>}
               {supuestos.length > 0 && <div className="text-[12px] text-gray-300 mt-3"><p className="text-[#94a3b8] mb-1">Lo que la IA dio por hecho. Revísalo con quien conozca el trabajo:</p><ul className="list-disc pl-4 space-y-0.5">{supuestos.map((x, i) => <li key={i}>{x}</li>)}</ul></div>}
             </section>
