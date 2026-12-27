@@ -3,6 +3,7 @@
 // o sube el archivo ella misma. Lo enviado o firmado es de solo lectura; se corrige con una versión nueva (la anterior pasa a «Reemplazado»).
 import { prisma } from '@/lib/prisma';
 import { esPropuestaComercial } from '@/lib/presales/nucleo';
+import { aprobacionVigente, detalleEnvio, propagarEnvio, requiereAprobacion } from './aprobacion';
 import { esTipo, esEstado, esCanal, type DocumentoFila, type DocumentoDetalle, type Opciones } from './tipos';
 
 export const MAX_ARCHIVO = 15 * 1024 * 1024;
@@ -72,20 +73,28 @@ export async function registrarEnvio(p: { solucionId: string; faseClave: string;
   if (!esCanal(p.canal)) return { ok: false, error: 'Canal no válido.' };
   const fecha = fechaEnvio(p.fecha);
   if (!fecha) return { ok: false, error: 'La fecha de envío no es válida (formato AAAA-MM-DD, no futura).' };
-  const d = (await prisma.$queryRaw<{ titulo: string; contenido: string }[]>`select titulo, contenido from "ProyectoDocumento" where "solucionId" = ${p.solucionId} and "faseClave" = ${p.faseClave} and "entregableClave" = ${p.entregableClave}`)[0];
-  if (!d) return { ok: false, error: 'No encuentro ese documento en el proyecto.' };
-  if (!d.contenido.trim()) return { ok: false, error: 'El documento está vacío: escribe o acepta una propuesta antes de marcarlo como enviado.' };
-  const tipo = esTipo(p.tipo) ? p.tipo : esPropuestaComercial(p.faseClave, p.entregableClave, d.titulo) ? 'Propuesta' : 'Otro';
+  const conAprobacion = requiereAprobacion(p.faseClave, p.entregableClave);
   const c = await clienteDe(p.solucionId, null, '');
   const grupo = `${p.solucionId}:${p.faseClave}:${p.entregableClave}`;
-  const r = await prisma.$transaction(async tx => {
+  return prisma.$transaction(async (tx): Promise<Res<{ id: string; version: number }>> => {
+    // El documento queda bloqueado hasta terminar: lo que se congela es exactamente la versión aprobada.
+    const d = (await tx.$queryRaw<{ titulo: string; contenido: string; version: number }[]>`select titulo, contenido, version from "ProyectoDocumento" where "solucionId" = ${p.solucionId} and "faseClave" = ${p.faseClave} and "entregableClave" = ${p.entregableClave} for update`)[0];
+    if (!d) return { ok: false, error: 'No encuentro ese documento en el proyecto.' };
+    if (!d.contenido.trim()) return { ok: false, error: 'El documento está vacío: escribe o acepta una propuesta antes de marcarlo como enviado.' };
+    const v = conAprobacion ? await aprobacionVigente(tx, p.solucionId, d.version) : null;
+    if (v && !v.ok) return v;
+    const a = v?.ok ? v.dato : null;
+    const tipo = conAprobacion ? 'Propuesta' : esTipo(p.tipo) ? p.tipo : esPropuestaComercial(p.faseClave, p.entregableClave, d.titulo) ? 'Propuesta' : 'Otro';
     const version = await siguienteVersion(tx, grupo, p.usuario.nombre);
-    const ins = await tx.$queryRaw<{ id: string }[]>`insert into "Documento" (tipo, titulo, estado, version, grupo, "clienteId", "clienteNombre", "solucionId", "proyectoNombre", contenido, canal, "enviadoEn", "origenFase", "origenEntregable", "creadoPorId", "creadoPorNombre")
-      values (${tipo}, ${d.titulo}, 'Enviado', ${version}, ${grupo}, ${c.id}, ${c.nombre}, ${p.solucionId}, ${c.proyecto}, ${d.contenido}, ${p.canal}, ${fecha}, ${p.faseClave}, ${p.entregableClave}, ${p.usuario.id}, ${p.usuario.nombre}) returning id`;
+    const ins = await tx.$queryRaw<{ id: string }[]>`insert into "Documento" (tipo, titulo, estado, version, grupo, "clienteId", "clienteNombre", "solucionId", "proyectoNombre", contenido, canal, "enviadoEn", "origenFase", "origenEntregable", "creadoPorId", "creadoPorNombre", "aprobacionId", "versionOrigen", "valorPropuesta")
+      values (${tipo}, ${d.titulo}, 'Enviado', ${version}, ${grupo}, ${c.id}, ${c.nombre}, ${p.solucionId}, ${c.proyecto}, ${d.contenido}, ${p.canal}, ${fecha}, ${p.faseClave}, ${p.entregableClave}, ${p.usuario.id}, ${p.usuario.nombre}, ${a?.id ?? null}, ${d.version}, ${a?.valor ?? null}::numeric) returning id`;
     await hist(tx, ins[0].id, `Enviada por ${p.canal} (versión ${version})`, p.usuario.nombre);
-    return { id: ins[0].id, version };
+    if (a) {
+      await hist(tx, ins[0].id, detalleEnvio(a), p.usuario.nombre);
+      await propagarEnvio(tx, p.solucionId, d.titulo, a, fecha, p.usuario);
+    }
+    return { ok: true, dato: { id: ins[0].id, version } };
   });
-  return { ok: true, dato: r };
 }
 
 // Subir un archivo (presentación, contrato firmado, factura...) o una versión nueva de un documento ya existente (grupo).

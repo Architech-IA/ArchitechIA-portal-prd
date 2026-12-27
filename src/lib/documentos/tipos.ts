@@ -16,6 +16,13 @@ export interface DocumentoFila {
 export interface DocumentoDetalle extends DocumentoFila { contenido: string | null; notas: string | null; historial: { evento: string; usuarioNombre: string | null; createdAt: string }[] }
 export interface Opciones { clientes: { id: string; nombre: string }[]; proyectos: { id: string; nombre: string; empresa: string | null }[] }
 
+// Aprobación y envío de la propuesta comercial de un proyecto.
+export interface EstadoAprobacion {
+  puedeAprobar: boolean
+  aprobacion: { version: number; valor: number; nota: string | null; por: string; en: string } | null
+  envio: { id: string; version: number; valor: number; canal: string | null; en: string; por: string | null } | null
+}
+
 export const esTipo = (v: unknown): v is Tipo => typeof v === 'string' && (TIPOS as readonly string[]).includes(v);
 export const esEstado = (v: unknown): v is Estado => typeof v === 'string' && (ESTADOS as readonly string[]).includes(v);
 export const esCanal = (v: unknown): boolean => typeof v === 'string' && (CANALES as readonly string[]).includes(v);

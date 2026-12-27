@@ -110,10 +110,11 @@ export default function ProposalDetailPage() {
   const handleStatusChange = async (newStatus: string) => {
     if (!proposal) return;
     setChangingStatus(true);
-    await fetch(`/api/proposals/${proposal.id}`, {
+    const r = await fetch(`/api/proposals/${proposal.id}`, {
       method: 'PUT', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...proposal, status: newStatus, userId: proposal.user.id, amount: String(proposal.amount) }),
     });
+    if (!r.ok) { const e = await r.json().catch(() => null) as { error?: string } | null; window.alert(e?.error ?? 'No se pudo cambiar el estado de la propuesta'); }
     setChangingStatus(false);
     fetchProposal();
   };

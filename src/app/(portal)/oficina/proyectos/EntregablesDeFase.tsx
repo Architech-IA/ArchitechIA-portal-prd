@@ -127,7 +127,7 @@ export default function EntregablesDeFase({ proyectoId, fase, editable, onCambio
           {r.tipo === 'documento_fase' && (
             <div className={`flex flex-wrap items-center gap-2 ${embebido ? '' : 'mt-2 pl-6'}`}>
               <button onClick={() => window.dispatchEvent(new CustomEvent('abrir-documento', { detail: { proyectoId, fase: fase.clave, clave: r.clave, titulo: r.titulo } }))} className="flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg flex-shrink-0" style={{ background: 'rgba(249,115,22,0.15)', border: '1px solid rgba(249,115,22,0.4)', color: '#fed7aa', fontWeight: 600 }}>
-                <FileText size={11} /> {editable && !cerrada ? (r.ok ? 'Abrir y editar el documento' : 'Escribir el documento') : 'Ver el documento'}</button>
+                <FileText size={11} /> {editable && !cerrada ? (r.ok || r.escrito ? 'Abrir y editar el documento' : 'Escribir el documento') : 'Ver el documento'}</button>
             </div>)}
           {r.manual && editable && !cerrada && EXTENSION[r.formato] && (
             <div className="flex flex-wrap items-center gap-2 mt-2 pl-6">

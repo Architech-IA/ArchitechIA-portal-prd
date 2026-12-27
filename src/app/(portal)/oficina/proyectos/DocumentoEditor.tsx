@@ -12,7 +12,7 @@ import { FORMATOS_IMPORTAR, importarArchivo } from './importar'
 import { sanitizarHtml } from '../../solutions/pilots/[id]/sanitizar'
 import { RichToolbar } from '../../solutions/pilots/[id]/EditorRico'
 import { api, post, put, hace } from './api'
-import { TIPOS, CANALES } from '@/lib/documentos/tipos'
+import { TIPOS, CANALES, type EstadoAprobacion } from '@/lib/documentos/tipos'
 
 // Documento de un entregable que se escribe y se edita en el portal (Markdown). El archivo Word, PDF, HTML o MD sale de este texto cuando alguien lo descarga.
 
@@ -47,6 +47,13 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
   const [envTipo, setEnvTipo] = useState(() => (fase === 'propuesta' || /propuesta|cotiz|oferta/i.test(`${titulo} ${clave}`) ? 'Propuesta' : 'Otro'))
   const [enviando, setEnviando] = useState(false)
   const [registrado, setRegistrado] = useState<{ id: string; version: number } | null>(null)
+  // Propuesta comercial: un administrador aprueba una versión con su valor y solo esa se registra como enviada
+  const esPropuesta = !adaptador && fase === 'propuesta' && clave === 'propuesta_comercial'
+  const [apr, setApr] = useState<EstadoAprobacion | null>(null)
+  const [aprobando, setAprobando] = useState(false)
+  const [valor, setValor] = useState('')
+  const [notaValor, setNotaValor] = useState('')
+  const [errorEnvio, setErrorEnvio] = useState('')
   const [importando, setImportando] = useState(false)
   const [importado, setImportado] = useState<string | null>(null) // archivo cargado que aún no se guarda
   const archivoRef = useRef<HTMLInputElement>(null)
@@ -61,6 +68,30 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
     try { const d0 = adaptador ? await adaptador.cargar() : await api<Doc>(base); const d = !d0.contenido.trim() && d0.estructura && !d0.propuesta ? { ...d0, contenido: d0.estructura } : d0; setDoc(d); setTexto(d.contenido); setImportado(null); setVerProp(!!d.propuesta); setError('') } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo abrir el documento') }
   }, [base, adaptador])
   useEffect(() => { void cargar() }, [cargar])
+
+  const versionDoc = doc?.version
+  useEffect(() => {
+    if (!esPropuesta || versionDoc === undefined) return
+    let vivo = true
+    api<EstadoAprobacion>(`/api/repositorio-docs/aprobacion?solucionId=${encodeURIComponent(proyectoId)}`).then(r => { if (vivo) setApr(r) }).catch(() => { if (vivo) setError('No se pudo consultar la aprobación de la propuesta. Recarga el documento.') })
+    return () => { vivo = false }
+  }, [esPropuesta, proyectoId, versionDoc])
+  const aprobada = !!apr?.aprobacion && apr.aprobacion.version === versionDoc
+  const enviada = !!apr?.envio && apr.envio.version === versionDoc
+  const listaParaDecidir = editable && !!doc?.existe && !!doc.contenido.trim()
+
+  function abrirAprobar() {
+    if (sucio) { setError('Guarda los cambios antes de aprobar: se aprueba la última versión guardada.'); return }
+    setValor(aprobada && apr?.aprobacion ? Math.round(apr.aprobacion.valor).toLocaleString('es-CO') : ''); setNotaValor(aprobada ? apr?.aprobacion?.nota ?? '' : ''); setErrorEnvio(''); setAprobando(true)
+  }
+  async function aprobar() {
+    if (!doc || enviando) return
+    setEnviando(true); setErrorEnvio(''); setError(''); setAviso('')
+    try {
+      setApr(await post<EstadoAprobacion>('/api/repositorio-docs/aprobacion', { solucionId: proyectoId, version: doc.version, valor: Number(valor.replace(/\D/g, '')), nota: notaValor }))
+      setAprobando(false); setAviso(`Versión ${doc.version} aprobada`); onCambio()
+    } catch (e) { setErrorEnvio(e instanceof Error ? e.message : 'No se pudo aprobar la propuesta') } finally { setEnviando(false) }
+  }
 
   async function guardar(nota?: string) {
     if (!doc || !editable || guardando) return
@@ -111,11 +142,12 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
 
   // «Marcar como enviada»: congela el texto guardado en el repositorio de Documentos. Solo una persona lo hace.
   async function marcarEnviada() {
-    setEnviando(true); setError(''); setAviso('')
+    setEnviando(true); setErrorEnvio(''); setError(''); setAviso('')
     try {
       const r = await post<{ id: string; version: number }>('/api/repositorio-docs/enviar', { solucionId: proyectoId, faseClave: fase, entregableClave: clave, canal: envCanal, fecha: envFecha, tipo: envTipo })
       setRegistrado(r); setEnvio(false); setAviso(`Registrada como enviada · versión ${r.version} en Documentos`)
-    } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo registrar el envío') } finally { setEnviando(false) }
+      if (esPropuesta) { onCambio(); setApr(await api<EstadoAprobacion>(`/api/repositorio-docs/aprobacion?solucionId=${encodeURIComponent(proyectoId)}`).catch(() => apr)) }
+    } catch (e) { setErrorEnvio(e instanceof Error ? e.message : 'No se pudo registrar el envío') } finally { setEnviando(false) }
   }
 
   // Carga un Word, PDF o PowerPoint en este mismo editor. No se guarda nada hasta pulsar Guardar; lo que hubiera queda en el historial.
@@ -172,7 +204,8 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
           {doc && <Paginas />}
           <span className="flex-1" />
           {editable && !(verProp && !!doc?.propuesta) && <button onClick={() => void guardar()} disabled={!sucio || guardando} aria-label="Guardar cambios" title={guardando ? 'Guardando…' : 'Guardar cambios'} className={`${btnIc} text-white`} style={{ background: '#FF7A2F' }}>{guardando ? <Loader2 size={13} className="animate-spin" /> : <Save size={13} />}</button>}
-          {editable && doc?.existe && doc.tipoPlantilla === 'propuesta' && doc.contenido.trim() && <button onClick={() => { if (sucio) { setError('Guarda los cambios antes de marcarla como enviada: se registra la última versión guardada.'); return } setEnvio(true) }} title="Congela una copia en Documentos como enviada al cliente" className={`${btn} text-white`} style={{ background: 'rgba(16,185,129,0.65)' }}><Send size={11} /> Marcar como enviada</button>}
+          {esPropuesta && listaParaDecidir && apr?.puedeAprobar && !aprobada && <button onClick={abrirAprobar} title="Aprobar esta versión del texto y su valor. Es lo que permite registrarla como enviada" className={`${btn} text-white`} style={{ background: 'rgba(16,185,129,0.65)' }}><Check size={11} /> Aprobar versión {doc?.version}</button>}
+          {listaParaDecidir && (esPropuesta ? aprobada && !enviada : doc?.tipoPlantilla === 'propuesta') && <button onClick={() => { setErrorEnvio(''); if (sucio) { setError('Guarda los cambios antes de marcarla como enviada: se registra la última versión guardada.'); return } setEnvio(true) }} title="Congela una copia en Documentos como enviada al cliente" className={`${btn} text-white`} style={{ background: 'rgba(16,185,129,0.65)' }}><Send size={11} /> Marcar como enviada</button>}
           {doc && !adaptador && <button onClick={() => setVerConfig(true)} aria-label="Configuración del documento" title={`Plantilla: ${doc.plantilla === false ? 'sin plantilla' : TIPOS_PLANTILLA.find(t => t.v === (doc.tipoPlantilla ?? 'documento'))?.t ?? 'Documento'}`} className={`${btnIc} text-gray-300 hover:text-white`} style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)' }}><Settings size={13} /></button>}
           <button onClick={async () => { if (sucio && !window.confirm('Hay cambios sin guardar. ¿Recargar el documento desde el servidor y descartarlos?')) return; setRefrescando(true); setVersiones(null); await cargar(); setRefrescando(false) }} disabled={refrescando} aria-label="Recargar el documento" title="Recargar el documento desde el servidor" className={`${btnIc} text-gray-200 disabled:opacity-50`} style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.15)' }}><RefreshCw size={13} className={refrescando ? 'animate-spin' : ''} /></button>
           <button onClick={() => void abrirVersiones()} aria-label="Historial de versiones" title="Versiones" className={`${btnIc} text-gray-200`} style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.15)' }}><History size={13} /></button>
@@ -208,15 +241,35 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
 
         {(error || aviso) && <p className="px-5 py-1.5 text-[11px] flex-shrink-0" style={{ color: error ? '#fca5a5' : '#6ee7b7' }}>{error || aviso}{!error && registrado && <> · <a href={`/documentos?doc=${registrado.id}`} className="underline">Ver en Documentos</a></>}</p>}
 
+        {esPropuesta && doc?.existe && apr && (
+          <p className="px-5 py-1.5 text-[11px] flex-shrink-0 text-gray-300" style={{ borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+            {enviada && apr.envio ? <><span className="text-emerald-300">Versión {apr.envio.version} enviada</span> el {new Date(apr.envio.en).toLocaleDateString('es-CO', { timeZone: 'America/Bogota' })} por {apr.envio.canal} · ${Math.round(apr.envio.valor).toLocaleString('es-CO')} · la registró {apr.envio.por} · <a href={`/documentos?doc=${apr.envio.id}`} className="underline">Ver la copia enviada</a></>
+              : aprobada && apr.aprobacion ? <><span className="text-emerald-300">Versión {apr.aprobacion.version} aprobada</span> por {apr.aprobacion.por} · ${Math.round(apr.aprobacion.valor).toLocaleString('es-CO')}{apr.aprobacion.nota ? ` · ${apr.aprobacion.nota}` : ''} · falta registrar el envío{apr.puedeAprobar && editable && <> · <button onClick={abrirAprobar} className="underline">Corregir el valor</button></>}</>
+              : <span className="text-amber-200">{apr.aprobacion ? `Se aprobó la versión ${apr.aprobacion.version}, pero el texto cambió: ` : ''}{apr.aprobacion ? 'un' : 'Un'} administrador debe aprobar la versión {doc.version} y su valor antes de enviarla.{apr.envio ? ` Al cliente se le envió la versión ${apr.envio.version}.` : ''}</span>}
+          </p>)}
+
+        {aprobando && doc && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)' }} onClick={e => { if (e.target === e.currentTarget) setAprobando(false) }}>
+            <form onSubmit={e => { e.preventDefault(); void aprobar() }} className="w-full max-w-sm p-5 space-y-3" style={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 16 }}>
+              <h3 className="text-[15px] font-bold text-gray-100">Aprobar la versión {doc.version}</h3>
+              <p className="text-[11px] text-[#7f8a9c]">Queda registrado que apruebas este texto con este valor. Si el texto cambia, habrá que aprobarlo de nuevo.</p>
+              <label className="block text-[12px] text-[#7f8a9c]">Valor de la propuesta (COP)<input autoFocus inputMode="numeric" value={valor} onChange={e => { const n = e.target.value.replace(/\D/g, '').slice(0, 13); setValor(n ? Number(n).toLocaleString('es-CO') : '') }} className="w-full mt-1 text-[13px] text-gray-100 px-2.5 py-2 outline-none" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8 }} /></label>
+              <label className="block text-[12px] text-[#7f8a9c]">Aclaración del valor (opcional)<input value={notaValor} maxLength={300} onChange={e => setNotaValor(e.target.value)} placeholder="Más IVA, mensualidad, plan incluido…" className="w-full mt-1 text-[13px] text-gray-100 px-2.5 py-2 outline-none" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8 }} /></label>
+              {errorEnvio && <p role="alert" className="text-[11px] text-red-300">{errorEnvio}</p>}
+              <div className="flex justify-end gap-2 pt-1"><button type="button" onClick={() => setAprobando(false)} className="text-[12px] px-3 py-1.5 rounded-lg text-gray-300" style={{ border: '1px solid rgba(255,255,255,0.12)' }}>Cancelar</button><button type="submit" disabled={enviando || !valor} className="text-[12px] px-3 py-1.5 rounded-lg text-white font-semibold disabled:opacity-50" style={{ background: 'rgba(16,185,129,0.75)' }}>{enviando ? 'Guardando…' : 'Aprobar'}</button></div>
+            </form>
+          </div>)}
+
         {envio && (
           <div className="fixed inset-0 z-[60] flex items-center justify-center p-4" style={{ background: 'rgba(0,0,0,0.6)' }} onClick={e => { if (e.target === e.currentTarget) setEnvio(false) }}>
             <div className="w-full max-w-sm p-5 space-y-3" style={{ background: '#0f172a', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 16 }}>
               <style>{'select option{background:#0f172a;color:#e5e7eb}'}</style>
               <h3 className="text-[15px] font-bold text-gray-100">Marcar como enviada</h3>
-              <p className="text-[11px] text-[#7f8a9c]">Se guarda en Documentos una copia congelada de la versión {doc?.version}. Después no se edita: se corrige con una versión nueva.</p>
-              <label className="block text-[12px] text-[#7f8a9c]">Tipo<select value={envTipo} onChange={e => setEnvTipo(e.target.value)} className="w-full mt-1 text-[13px] text-gray-100 px-2.5 py-2 bg-transparent outline-none" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, colorScheme: 'dark' }}>{TIPOS.map(t => <option key={t} value={t}>{t}</option>)}</select></label>
+              <p className="text-[11px] text-[#7f8a9c]">Se guarda en Documentos una copia congelada de la versión {doc?.version}. Después no se edita: se corrige con una versión nueva.{esPropuesta && apr?.aprobacion ? ` Valor aprobado: $${Math.round(apr.aprobacion.valor).toLocaleString('es-CO')}.` : ''}</p>
+              {!esPropuesta && <label className="block text-[12px] text-[#7f8a9c]">Tipo<select value={envTipo} onChange={e => setEnvTipo(e.target.value)} className="w-full mt-1 text-[13px] text-gray-100 px-2.5 py-2 bg-transparent outline-none" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, colorScheme: 'dark' }}>{TIPOS.map(t => <option key={t} value={t}>{t}</option>)}</select></label>}
               <label className="block text-[12px] text-[#7f8a9c]">Canal<select value={envCanal} onChange={e => setEnvCanal(e.target.value)} className="w-full mt-1 text-[13px] text-gray-100 px-2.5 py-2 bg-transparent outline-none" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8, colorScheme: 'dark' }}>{CANALES.map(c => <option key={c} value={c}>{c}</option>)}</select></label>
               <label className="block text-[12px] text-[#7f8a9c]">Fecha de envío<input type="date" value={envFecha} max={new Date().toISOString().slice(0, 10)} onChange={e => setEnvFecha(e.target.value)} className="w-full mt-1 text-[13px] text-gray-100 px-2.5 py-2 bg-transparent outline-none" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 8 }} /></label>
+              {errorEnvio && <p role="alert" className="text-[11px] text-red-300">{errorEnvio}</p>}
               <div className="flex justify-end gap-2 pt-1"><button onClick={() => setEnvio(false)} className="text-[12px] px-3 py-1.5 rounded-lg text-gray-300" style={{ border: '1px solid rgba(255,255,255,0.12)' }}>Cancelar</button><button onClick={() => void marcarEnviada()} disabled={enviando} className="text-[12px] px-3 py-1.5 rounded-lg text-white font-semibold disabled:opacity-50" style={{ background: 'rgba(16,185,129,0.75)' }}>{enviando ? 'Guardando…' : 'Confirmar envío'}</button></div>
             </div>
           </div>)}

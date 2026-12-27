@@ -107,7 +107,7 @@ export default function ActividadesDeFase({ fase, proyectoId, sesiones, onInvest
           const soloVer = !editable || fase.estado === 'CERRADA' || fase.estado === 'HECHA'
           const conSesion = !!onIniciar
           const aviso = porAceptar ? 'Por aceptar' : ['IN_PROGRESS', 'FAILED', 'BLOCKED'].includes(a.status ?? '') ? ESTADO_TAREA[a.status ?? ''] : null
-          const principal = docPend ? (soloVer ? 'Ver' : docPend.ok ? 'Abrir' : 'Escribir') : editable ? 'Asignar' : null
+          const principal = docPend ? (soloVer ? 'Ver' : docPend.ok || docPend.escrito ? 'Abrir' : 'Escribir') : editable ? 'Asignar' : null
           const opcion = 'flex items-center gap-1.5 text-[11px] px-3 py-1.5 w-full text-gray-200 hover:bg-white/10 disabled:opacity-50'
           return (
             <div key={a.clave} title={`${a.tipo === 'AGENTE' ? 'Agente' : 'Persona'} · ${a.area}${a.taskCode ? ' · ' + a.taskCode : ''}`} className={`rounded-lg px-3 transition-colors ${marco(a.clave)}`}>
