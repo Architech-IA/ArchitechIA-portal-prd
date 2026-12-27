@@ -2,8 +2,9 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { usePageTitleOverride } from '@/lib/pageTitleContext'
-import { Send, X, Save, History, Sparkles, Download, Loader2, Check, RotateCcw, ExternalLink, Printer, Settings, RefreshCw, ArrowLeft, Upload } from 'lucide-react'
+import { Send, X, Save, History, Sparkles, Download, Loader2, Check, RotateCcw, ExternalLink, Printer, Settings, RefreshCw, ArrowLeft, Upload, Calculator } from 'lucide-react'
 import RevisionSpec from './RevisionSpec'
+import CostosEstimacion from './CostosEstimacion'
 import ImpactoPrevio from './ImpactoPrevio'
 import Paginas from './Paginas'
 import ConfigPlantilla, { TIPOS_PLANTILLA } from './ConfigPlantilla'
@@ -50,6 +51,9 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
   // Propuesta comercial: un administrador aprueba una versión con su valor y solo esa se registra como enviada
   const esPropuesta = !adaptador && fase === 'propuesta' && clave === 'propuesta_comercial'
   const [apr, setApr] = useState<EstadoAprobacion | null>(null)
+  // Estimación: la cuenta de horas y costos se hace aparte y deja su tabla en este documento
+  const esEstimacion = !adaptador && fase === 'propuesta' && clave === 'estimacion'
+  const [verCostos, setVerCostos] = useState(false)
   const [aprobando, setAprobando] = useState(false)
   const [valor, setValor] = useState('')
   const [notaValor, setNotaValor] = useState('')
@@ -163,6 +167,20 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
     } catch (e) { setError(e instanceof Error ? e.message : 'No se pudo importar el archivo') } finally { setImportando(false) }
   }
 
+  /** Pone la sección «Horas y valor» en el texto, o reemplaza la que ya estaba. Falta que la persona guarde. */
+  function ponerCostos(html: string) {
+    const b = new DOMParser().parseFromString(aHtml(texto), 'text/html').body
+    const t = document.createElement('template'); t.innerHTML = html
+    const h = [...b.querySelectorAll('h2')].find(x => /^(\d+\.\s*)?horas y valor$/i.test((x.textContent ?? '').trim()))
+    if (h) {
+      const numero = /^\d+\.\s*/.exec((h.textContent ?? '').trim())?.[0]
+      if (numero) t.content.querySelector('h2')!.prepend(numero)
+      while (h.nextElementSibling && !/^H[12]$/.test(h.nextElementSibling.tagName)) h.nextElementSibling.remove()
+      h.replaceWith(t.content)
+    } else b.append(t.content)
+    setTexto(b.innerHTML); setError(''); setAviso('Costos guardados. La sección «Horas y valor» ya está en el documento: revísala y pulsa Guardar.')
+  }
+
   async function abrirVersiones() {
     setPanelVer(o => !o)
     if (!versiones) { try { setVersiones(adaptador ? await adaptador.versiones() : await api<Ver[]>(`${base}/versiones`)) } catch { setVersiones([]) } }
@@ -218,6 +236,7 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
                 <button onClick={() => { setMenuDesc(false); imprimir(titulo, valorHtml) }} className="w-full text-left px-3 py-2 text-[12px] text-gray-100 hover:bg-white/5 flex items-center gap-2"><Printer size={12} /> Imprimir / PDF</button>
               </div>)}
           </div>
+          {esEstimacion && editable && doc && !(verProp && !!doc.propuesta) && <button onClick={() => setVerCostos(true)} title="Calcular horas, gastos y precio con las tarifas de la empresa" className={`${btn} h-7 text-white`} style={{ background: '#FF7A2F' }}><Calculator size={12} /> Costos</button>}
           {editable && doc && !adaptador && !(verProp && !!doc.propuesta) && <>
             <button onClick={() => archivoRef.current?.click()} disabled={importando} title="Cargar en el editor un archivo que ya tienes: Word, PDF, PowerPoint, Markdown, texto o HTML" className={`${btn} h-7 text-gray-200`} style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.15)' }}>{importando ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />} {importando ? 'Importando…' : 'Importar'}</button>
             <input ref={archivoRef} type="file" accept={FORMATOS_IMPORTAR} className="hidden" aria-label="Archivo para importar" onChange={e => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void importar(f) }} />
@@ -227,6 +246,7 @@ export default function DocumentoEditor({ proyectoId, fase, clave, titulo, edita
           {pagina ? null : <button onClick={cerrar} aria-label="Cerrar" title="Cerrar" style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 8, color: '#94a3b8', width: 28, height: 28, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><X size={14} /></button>}
         </div>
 
+        {verCostos && <CostosEstimacion proyectoId={proyectoId} onPoner={ponerCostos} onCerrar={() => setVerCostos(false)} />}
         {doc?.propuesta && (
           <div className="flex flex-wrap items-center gap-2 px-5 py-2 flex-shrink-0" style={{ background: 'rgba(245,158,11,0.08)', borderBottom: '1px solid rgba(245,158,11,0.25)' }}>
             <Sparkles size={12} className="text-amber-300" />
