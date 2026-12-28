@@ -77,7 +77,7 @@ export default function VideoDemo({ proyectoId, editable, onCerrar }: { proyecto
           <h2 className="flex-1 text-[15px] font-semibold text-white">{modo === 'textos' ? `Cambiar los textos de la versión ${v?.numero}` : 'Video de la demo'}</h2>
           <button onClick={onCerrar} aria-label="Cerrar" className="p-1 rounded-lg text-[#9ca3af] hover:text-gray-100 hover:bg-white/10 transition-colors"><X size={16} /></button>
         </div>
-        <div className="overflow-y-auto p-5">
+        <div className="overflow-y-auto p-5 pr-4 mt-1 mb-2 mr-1">
         {error && <p role="alert" className="text-[12px] text-red-300 mb-3">{error}</p>}
         {!d && !error && <Loader2 size={18} className="animate-spin text-gray-400" />}
 
