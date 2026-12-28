@@ -487,3 +487,17 @@ aside ::-webkit-scrollbar  { width: 3px; }
 }
 
 @keyframes liquidModalIn { from { opacity: 0; transform: scale(0.94) translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* ─── Barra de desplazamiento en ventanas ──────────────────────
+   Se separa 2 px del borde y no entra en las esquinas redondeadas. Solo cambia la barra: ni colores ni medidas de la ventana. */
+@supports selector(::-webkit-scrollbar) {
+  :is(.fixed, [style*="position: fixed"], [style*="position:fixed"], [role="dialog"], [role="listbox"], .absolute.overflow-y-auto):not(aside):not([style*="scrollbar-width: none"]),
+  :is(.fixed, [style*="position: fixed"], [style*="position:fixed"], [role="dialog"], [role="listbox"]):not(aside) *:not([style*="scrollbar-width: none"]) {
+    scrollbar-width: auto !important;
+    scrollbar-color: auto !important;
+    &::-webkit-scrollbar:vertical { width: 9px; }
+    &::-webkit-scrollbar-track:vertical { margin-block: 16px; background: transparent; }
+    &::-webkit-scrollbar-thumb:vertical { border: 2px solid transparent; background-clip: padding-box; }
+  }
+  :is(.fixed, [style*="position: fixed"], [style*="position:fixed"], [role="dialog"]) textarea::-webkit-scrollbar-track:vertical { margin-block: 6px !important; }
+}
