@@ -20,8 +20,10 @@ const OPCIONES: { k: 'duracion' | 'formato' | 'tema' | 'musica'; t: string; v: [
   { k: 'tema', t: 'Fondo', v: [['oscuro', 'Oscuro'], ['claro', 'Claro']] },
   { k: 'musica', t: 'Música', v: [['energica', 'Enérgica'], ['tranquila', 'Tranquila'], ['ninguna', 'Sin música']] },
 ]
-const campo = 'w-full rounded-lg px-2.5 py-1.5 text-[12px] text-gray-100 bg-black/30 border border-white/10 outline-none focus:border-indigo-400/60'
-const rotulo = 'block text-[11px] text-[#94a3b8] mb-1'
+const campo = 'w-full rounded-lg px-2.5 py-1.5 text-[12px] text-gray-100 bg-white/5 border border-white/10 outline-none focus:border-indigo-400/60 focus:bg-white/10 transition-colors'
+const vidrio = { background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.10)', boxShadow: '0 1px 0 rgba(255,255,255,0.06) inset' }
+const marcado = { background: 'rgba(255,255,255,0.14)', color: '#fff', boxShadow: '0 1px 0 rgba(255,255,255,0.14) inset' }
+const rotulo = 'block text-[11px] text-[#a5afc0] mb-1'
 const boton = 'inline-flex items-center gap-1.5 text-[12px] font-medium px-3 py-2 rounded-lg border border-white/10 text-gray-200 hover:bg-white/10 hover:border-white/25 transition-all disabled:opacity-40'
 const naranja = 'inline-flex items-center gap-1.5 text-[12px] font-semibold px-4 py-2 rounded-lg text-white hover:brightness-110 transition-all disabled:opacity-40'
 const enMarcha = (v?: Video) => v?.estado === 'EN_COLA' || v?.estado === 'GENERANDO'
@@ -67,25 +69,27 @@ export default function VideoDemo({ proyectoId, editable, onCerrar }: { proyecto
   }
 
   return createPortal(
-    <div className="fixed inset-0 flex items-center justify-center p-4" style={{ zIndex: 90, background: 'rgba(0,0,0,0.6)', backdropFilter: 'blur(20px)' }} onClick={modo ? undefined : onCerrar}>
-      <div role="dialog" aria-modal="true" aria-label="Video de la demo" onClick={e => e.stopPropagation()} className="w-full max-w-2xl max-h-[92vh] overflow-y-auto p-5"
-        style={{ background: 'rgba(15,23,42,0.55)', border: '1px solid rgba(255,255,255,0.12)', borderRadius: 24, backdropFilter: 'blur(40px) saturate(180%)', boxShadow: '0 24px 64px rgba(0,0,0,0.5)' }}>
-        <div className="flex items-center gap-2 mb-3">
+    <div className="fixed inset-0 flex items-center justify-center p-4" style={{ zIndex: 90, background: 'rgba(0,0,0,0.55)', backdropFilter: 'blur(20px) saturate(160%)', WebkitBackdropFilter: 'blur(20px) saturate(160%)' }} onClick={modo ? undefined : onCerrar}>
+      <div role="dialog" aria-modal="true" aria-label="Video de la demo" onClick={e => e.stopPropagation()} className="relative w-full max-w-2xl max-h-[92vh] flex flex-col rounded-2xl overflow-hidden"
+        style={{ background: 'linear-gradient(145deg, rgba(30,27,60,0.62), rgba(14,10,28,0.55))', backdropFilter: 'blur(48px) saturate(200%)', WebkitBackdropFilter: 'blur(48px) saturate(200%)', border: '1px solid rgba(255,255,255,0.12)', boxShadow: '0 0 0 1px rgba(255,255,255,0.06) inset, 0 40px 80px rgba(0,0,0,0.65), 0 0 60px rgba(99,102,241,0.12)', animation: 'liquidModalIn 0.25s cubic-bezier(0.34,1.56,0.64,1) both' }}>
+        <div className="absolute top-0 left-0 right-0 h-px" style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.2) 50%, transparent)' }} />
+        <div className="flex items-center gap-2 px-5 py-4 flex-shrink-0" style={{ background: 'linear-gradient(135deg,rgba(249,115,22,0.12),rgba(234,88,12,0.06),rgba(255,255,255,0.03))', borderBottom: '1px solid rgba(255,255,255,0.08)' }}>
           <h2 className="flex-1 text-[15px] font-semibold text-white">{modo === 'textos' ? `Cambiar los textos de la versión ${v?.numero}` : 'Video de la demo'}</h2>
-          <button onClick={onCerrar} aria-label="Cerrar" className="p-1 rounded-lg text-gray-400 hover:text-white hover:bg-white/10 transition-colors"><X size={16} /></button>
+          <button onClick={onCerrar} aria-label="Cerrar" className="p-1 rounded-lg text-[#9ca3af] hover:text-gray-100 hover:bg-white/10 transition-colors"><X size={16} /></button>
         </div>
+        <div className="overflow-y-auto p-5">
         {error && <p role="alert" className="text-[12px] text-red-300 mb-3">{error}</p>}
         {!d && !error && <Loader2 size={18} className="animate-spin text-gray-400" />}
 
         {v && !formulario && (
           <>
             {enMarcha(v) && <p className="flex items-center gap-2 text-[13px] text-indigo-300 mb-1"><Loader2 size={14} className="animate-spin" /> {v.progreso ?? 'Empezando…'}</p>}
-            {enMarcha(v) && <p className="text-[12px] text-[#94a3b8] mb-3">Puedes cerrar esta ventana: el video se sigue creando.</p>}
+            {enMarcha(v) && <p className="text-[12px] text-[#a5afc0] mb-3">Puedes cerrar esta ventana: el video se sigue creando.</p>}
             {v.estado === 'ERROR' && <p className="text-[12px] text-red-300 mb-3">{v.error ?? 'La creación del video se interrumpió. Vuelve a intentarlo.'}</p>}
             {v.estado === 'LISTO' && (
               <>
-                <video key={v.id} controls playsInline preload="metadata" poster={`${url}/${v.id}/portada`} src={`${url}/${v.id}/video`} className="w-full rounded-xl bg-black" style={{ maxHeight: '56vh' }} />
-                <p className="text-[12px] text-[#94a3b8] mt-2">Versión {v.numero} · {v.parametros.duracion} s · {((v.bytes ?? 0) / 1048576).toFixed(1)} MB · {v.creadoPorNombre}. Míralo completo antes de enviarlo al cliente.</p>
+                <video key={v.id} controls playsInline preload="metadata" poster={`${url}/${v.id}/portada`} src={`${url}/${v.id}/video`} className="w-full rounded-xl bg-black" style={{ maxHeight: '56vh', border: '1px solid rgba(255,255,255,0.10)' }} />
+                <p className="text-[12px] text-[#a5afc0] mt-2">Versión {v.numero} · {v.parametros.duracion} s · {((v.bytes ?? 0) / 1048576).toFixed(1)} MB · {v.creadoPorNombre}. Míralo completo antes de enviarlo al cliente.</p>
               </>)}
             {v.parametros.instruccion && <p className="text-[12px] text-gray-300 mt-2 whitespace-pre-wrap break-words">Instrucción: {v.parametros.instruccion}</p>}
           </>)}
@@ -101,7 +105,7 @@ export default function VideoDemo({ proyectoId, editable, onCerrar }: { proyecto
               </>)}
             {modo === 'textos' && g && (
               <>
-                <div className="grid sm:grid-cols-2 gap-2">
+                <div className="grid sm:grid-cols-2 gap-2 rounded-xl p-3" style={vidrio}>
                   {[0, 1].map(i => <label key={i}><span className={rotulo}>{i ? 'Inicio, segunda línea' : 'Inicio, primera línea'}</span><input value={g.gancho[i] ?? ''} maxLength={60} onChange={e => { const x = [g.gancho[0] ?? '', g.gancho[1] ?? '']; x[i] = e.target.value; setG({ ...g, gancho: x }) }} className={campo} /></label>)}
                   <label><span className={rotulo}>Nombre del producto</span><input value={g.marca} maxLength={40} onChange={e => setG({ ...g, marca: e.target.value })} className={campo} /></label>
                   <label><span className={rotulo}>Qué es, en una frase</span><input value={g.lema} maxLength={90} onChange={e => setG({ ...g, lema: e.target.value })} className={campo} /></label>
@@ -109,22 +113,22 @@ export default function VideoDemo({ proyectoId, editable, onCerrar }: { proyecto
                 {g.escenas.map((x, i) => {
                   const cambia = (k: keyof Escena, t: string) => setG({ ...g, escenas: g.escenas.map((y, j) => j === i ? { ...y, [k]: t } : y) })
                   return (
-                    <fieldset key={i} className="grid sm:grid-cols-2 gap-2">
+                    <fieldset key={i} className="grid sm:grid-cols-2 gap-2 rounded-xl p-3" style={vidrio}>
                       <label><span className={rotulo}>Escena {i + 1}, título</span><input value={x.titulo} maxLength={70} onChange={e => cambia('titulo', e.target.value)} className={campo} /></label>
                       <label><span className={rotulo}>Escena {i + 1}, detalle</span><input value={x.subtitulo} maxLength={100} onChange={e => cambia('subtitulo', e.target.value)} className={campo} /></label>
                     </fieldset>)
                 })}
                 <label className="block"><span className={rotulo}>Frase final</span><input value={g.cierre} maxLength={70} onChange={e => setG({ ...g, cierre: e.target.value })} className={campo} /></label>
               </>)}
-            <div className="grid sm:grid-cols-2 gap-3">
+            <div className="grid sm:grid-cols-2 gap-3 rounded-xl p-4" style={vidrio}>
               {OPCIONES.map(o => (
                 <div key={o.k} role="radiogroup" aria-label={o.t}><span className={rotulo}>{o.t}</span>
-                  <div className="flex rounded-lg overflow-hidden border border-white/10">
-                    {o.v.map(([x, t]) => <button key={x} type="button" role="radio" aria-checked={p[o.k] === x} onClick={() => poner(o.k, x as never)} className={`flex-1 text-[11px] px-1.5 py-1.5 transition-colors ${p[o.k] === x ? 'bg-indigo-500/60 text-white' : 'text-gray-300 hover:bg-white/10'}`}>{t}</button>)}
+                  <div className="flex p-0.5 rounded-lg" style={vidrio}>
+                    {o.v.map(([x, t]) => <button key={x} type="button" role="radio" aria-checked={p[o.k] === x} onClick={() => poner(o.k, x as never)} className="flex-1 text-[11px] px-1.5 py-1.5 rounded-md text-[#a5afc0] hover:text-white transition-colors" style={p[o.k] === x ? marcado : undefined}>{t}</button>)}
                   </div>
                 </div>))}
             </div>
-            <div className="grid sm:grid-cols-2 gap-3">
+            <div className="grid sm:grid-cols-2 gap-3 rounded-xl p-4" style={vidrio}>
               <div><span className={rotulo}>Color principal</span>
                 <div className="flex items-center gap-2">
                   <label className="flex items-center gap-1.5 text-[12px] text-gray-200"><input type="checkbox" checked={!p.acento} onChange={e => poner('acento', e.target.checked ? null : '#4f7cff')} /> El de la demo</label>
@@ -134,7 +138,7 @@ export default function VideoDemo({ proyectoId, editable, onCerrar }: { proyecto
               <label><span className={rotulo}>Firma</span><input value={p.firma} maxLength={40} onChange={e => poner('firma', e.target.value)} className={campo} /></label>
               <label><span className={rotulo}>Etiqueta en la esquina</span><input value={p.etiqueta} maxLength={30} onChange={e => poner('etiqueta', e.target.value)} className={campo} /></label>
             </div>
-            <p className="text-[12px] text-[#94a3b8]">{modo === 'textos' ? 'Se crea una versión nueva con las mismas tomas. La anterior se conserva.' : 'La IA recorre la demo con el usuario de prueba, graba las pantallas y arma el video. Al terminar, la demo vuelve a su estado inicial.'}</p>
+            <p className="text-[12px] text-[#a5afc0]">{modo === 'textos' ? 'Se crea una versión nueva con las mismas tomas. La anterior se conserva.' : 'La IA recorre la demo con el usuario de prueba, graba las pantallas y arma el video. Al terminar, la demo vuelve a su estado inicial.'}</p>
           </div>)}
 
         {editable && d && !marcha && (
@@ -156,9 +160,10 @@ export default function VideoDemo({ proyectoId, editable, onCerrar }: { proyecto
 
         {!formulario && videos.length > 1 && (
           <div className="flex flex-wrap items-center gap-1.5 mt-4 pt-3" style={{ borderTop: '1px solid rgba(255,255,255,0.08)' }}>
-            <span className="text-[11px] text-[#94a3b8]">Versiones:</span>
-            {videos.map(x => <button key={x.id} onClick={() => setElegido(x.id)} aria-pressed={x.id === v?.id} className={`text-[11px] px-2 py-1 rounded-md ${x.id === v?.id ? 'bg-indigo-500/50 text-white' : 'text-gray-300 hover:bg-white/10'}`}>{x.numero}{x.estado === 'ERROR' ? ' (falló)' : ''}</button>)}
+            <span className="text-[11px] text-[#a5afc0]">Versiones:</span>
+            {videos.map(x => <button key={x.id} onClick={() => setElegido(x.id)} aria-pressed={x.id === v?.id} className="text-[11px] px-2 py-1 rounded-md text-[#a5afc0] hover:text-white transition-colors" style={x.id === v?.id ? marcado : undefined}>{x.numero}{x.estado === 'ERROR' ? ' (falló)' : ''}</button>)}
           </div>)}
+        </div>
       </div>
     </div>, document.body)
 }
